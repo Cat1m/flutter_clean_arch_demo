@@ -17,6 +17,12 @@ analyzer:
     - "**/*.config.dart"   # File sinh bởi injectable
     - "lib/src/rust/**"     # File sinh bởi flutter_rust_bridge_codegen
     - "build/**"           # SwiftPM checkouts và build artifacts
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
   errors:
     missing_required_param: error     # Thiếu tham số bắt buộc → lỗi đỏ
