@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/di/injection.dart';
-import 'package:reqres_in/src/features/user/presentation/bloc/user_cubit.dart';
+import 'package:reqres_in/src/features/user/presentation/cubit/user_cubit.dart';
 import 'package:reqres_in/src/features/user/presentation/pages/user_view.dart';
 
 class UserPage extends StatelessWidget {

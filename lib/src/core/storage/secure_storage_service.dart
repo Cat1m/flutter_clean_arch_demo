@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/crypto/rust_crypto_service.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
-import 'package:reqres_in/src/features/auth/models/auth_models.dart';
+import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 
 const _tag = 'SecureStorageService';
 

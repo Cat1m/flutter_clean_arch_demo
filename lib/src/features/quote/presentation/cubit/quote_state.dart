@@ -1,4 +1,6 @@
-part of 'quote_cubit.dart'; // Sẽ được import vào file cubit
+import 'package:equatable/equatable.dart';
+import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/features/quote/data/models/quote_model.dart';
 
 sealed class QuoteState extends Equatable {
   const QuoteState();

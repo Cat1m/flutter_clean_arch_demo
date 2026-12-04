@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/features/quote/data/datasources/quote_client.dart';
-import 'package:reqres_in/src/features/quote/models/quote_model.dart';
-import 'package:reqres_in/src/features/quote/repositories/quote_repository_impl.dart';
+import 'package:reqres_in/src/features/quote/data/models/quote_model.dart';
+import 'package:reqres_in/src/features/quote/repository/quote_repository_impl.dart';
 
 class MockQuoteClient extends Mock implements QuoteClient {}
 

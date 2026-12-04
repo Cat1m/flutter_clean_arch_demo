@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:reqres_in/src/features/auth/presentation/bloc/login_cubit.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart';
 
 class SessionExpiredPage extends StatelessWidget {
   const SessionExpiredPage({super.key});

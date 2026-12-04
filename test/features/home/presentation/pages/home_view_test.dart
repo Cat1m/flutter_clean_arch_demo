@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/ai/translation_service.dart';
 import 'package:reqres_in/src/core/ui/theme/app_theme.dart';
-import 'package:reqres_in/src/features/auth/models/auth_models.dart';
+import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 import 'package:reqres_in/src/features/home/presentation/pages/home_view.dart';
-import 'package:reqres_in/src/features/quote/cubit/quote_cubit.dart';
-import 'package:reqres_in/src/features/quote/repositories/quote_repository.dart';
+import 'package:reqres_in/src/features/quote/presentation/cubit/quote_cubit.dart';
+import 'package:reqres_in/src/features/quote/repository/quote_repository.dart';
 
 class MockQuoteRepository extends Mock implements QuoteRepository {}
 

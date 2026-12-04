@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:reqres_in/src/features/pdf_test/presentation/pages/pdf_test_page.dart';
+import 'package:reqres_in/src/features/pdf_demo/presentation/pages/pdf_test_page.dart';
 
 void main() {
   testWidgets(

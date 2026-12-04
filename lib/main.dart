@@ -15,7 +15,7 @@ import 'package:reqres_in/src/core/pdf/infrastructure/pdf_font_helper.dart';
 import 'package:reqres_in/src/core/ui/theme/theme_cubit.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
 // ✅ Gom nhóm import Feature
-import 'package:reqres_in/src/features/auth/presentation/bloc/login_cubit.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:reqres_in/src/rust/frb_generated.dart';
 
 void main() async {

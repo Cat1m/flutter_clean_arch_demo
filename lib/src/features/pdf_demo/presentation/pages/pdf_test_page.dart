@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:reqres_in/src/core/di/injection.dart';
 import 'package:reqres_in/src/core/pdf/pdf_core_export.dart'; // Import Core PDF
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/pdf_test/presentation/pages/beautiful_pdf_viewer.dart'; // Import trang View đẹp mới tạo
-import 'package:reqres_in/src/features/pdf_test/presentation/templates/cv_template.dart';
+import 'package:reqres_in/src/features/pdf_demo/presentation/pages/beautiful_pdf_viewer.dart'; // Import trang View đẹp mới tạo
+import 'package:reqres_in/src/features/pdf_demo/presentation/templates/cv_template.dart';
 
 // Chuyển sang StatefulWidget để quản lý trạng thái Loading
 class PdfTestPage extends StatefulWidget {

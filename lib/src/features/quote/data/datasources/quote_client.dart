@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:reqres_in/src/core/auth/auth_type.dart';
-import 'package:reqres_in/src/features/quote/models/quote_model.dart';
+import 'package:reqres_in/src/features/quote/data/models/quote_model.dart';
 import 'package:retrofit/retrofit.dart';
 
 part 'quote_client.g.dart';

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
-import 'package:reqres_in/src/features/user/models/user_model.dart';
+import 'package:reqres_in/src/features/user/data/models/user_model.dart';
 
 // 1. Dùng 'sealed class' làm lớp cơ sở
 // Nó buộc tất cả các state con phải được định nghĩa trong cùng 1 file

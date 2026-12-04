@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/features/user/data/datasources/user_client.dart';
-import 'package:reqres_in/src/features/user/models/user_model.dart';
+import 'package:reqres_in/src/features/user/data/models/user_model.dart';
 import 'package:reqres_in/src/features/user/repository/user_repository_impl.dart';
 
 class MockUserClient extends Mock implements UserClient {}

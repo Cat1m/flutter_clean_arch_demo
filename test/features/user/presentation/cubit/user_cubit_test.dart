@@ -3,9 +3,9 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
-import 'package:reqres_in/src/features/user/models/user_model.dart';
-import 'package:reqres_in/src/features/user/presentation/bloc/user_cubit.dart';
-import 'package:reqres_in/src/features/user/presentation/bloc/user_state.dart';
+import 'package:reqres_in/src/features/user/data/models/user_model.dart';
+import 'package:reqres_in/src/features/user/presentation/cubit/user_cubit.dart';
+import 'package:reqres_in/src/features/user/presentation/cubit/user_state.dart';
 import 'package:reqres_in/src/features/user/repository/user_repository.dart';
 
 class MockUserRepository extends Mock implements UserRepository {}

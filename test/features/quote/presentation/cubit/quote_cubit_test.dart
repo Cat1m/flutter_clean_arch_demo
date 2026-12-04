@@ -4,9 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/ai/translation_service.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
-import 'package:reqres_in/src/features/quote/cubit/quote_cubit.dart';
-import 'package:reqres_in/src/features/quote/models/quote_model.dart';
-import 'package:reqres_in/src/features/quote/repositories/quote_repository.dart';
+import 'package:reqres_in/src/features/quote/data/models/quote_model.dart';
+import 'package:reqres_in/src/features/quote/presentation/cubit/quote_cubit.dart';
+import 'package:reqres_in/src/features/quote/presentation/cubit/quote_state.dart';
+import 'package:reqres_in/src/features/quote/repository/quote_repository.dart';
 
 class MockQuoteRepository extends Mock implements QuoteRepository {}
 

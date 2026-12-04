@@ -6,9 +6,9 @@ import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/network/failures.dart' as network;
-import 'package:reqres_in/src/features/auth/models/auth_models.dart';
-import 'package:reqres_in/src/features/auth/presentation/bloc/auth_state.dart';
-import 'package:reqres_in/src/features/auth/presentation/bloc/login_cubit.dart';
+import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/auth_state.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:reqres_in/src/features/auth/repository/auth_repository.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}

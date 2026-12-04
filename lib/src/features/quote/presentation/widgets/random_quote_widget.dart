@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/quote/cubit/quote_cubit.dart';
+import 'package:reqres_in/src/features/quote/presentation/cubit/quote_cubit.dart';
+import 'package:reqres_in/src/features/quote/presentation/cubit/quote_state.dart';
 
 class RandomQuoteWidget extends StatelessWidget {
   const RandomQuoteWidget({super.key});

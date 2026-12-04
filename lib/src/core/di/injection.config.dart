@@ -16,15 +16,15 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import '../../features/auth/data/datasources/auth_client.dart' as _i190;
-import '../../features/auth/presentation/bloc/login_cubit.dart' as _i281;
+import '../../features/auth/presentation/cubit/login_cubit.dart' as _i69;
 import '../../features/auth/repository/auth_repository.dart' as _i871;
 import '../../features/auth/repository/auth_repository_impl.dart' as _i932;
-import '../../features/quote/cubit/quote_cubit.dart' as _i422;
 import '../../features/quote/data/datasources/quote_client.dart' as _i917;
-import '../../features/quote/repositories/quote_repository.dart' as _i48;
-import '../../features/quote/repositories/quote_repository_impl.dart' as _i922;
+import '../../features/quote/presentation/cubit/quote_cubit.dart' as _i337;
+import '../../features/quote/repository/quote_repository.dart' as _i57;
+import '../../features/quote/repository/quote_repository_impl.dart' as _i816;
 import '../../features/user/data/datasources/user_client.dart' as _i840;
-import '../../features/user/presentation/bloc/user_cubit.dart' as _i434;
+import '../../features/user/presentation/cubit/user_cubit.dart' as _i617;
 import '../../features/user/repository/user_repository.dart' as _i480;
 import '../../features/user/repository/user_repository_impl.dart' as _i57;
 import '../ai/firebase_ai_translation_service.dart' as _i147;
@@ -132,21 +132,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i112.SettingsService>(),
       ),
     );
-    gh.lazySingleton<_i48.QuoteRepository>(
-      () => _i922.QuoteRepositoryImpl(gh<_i917.QuoteClient>()),
+    gh.factory<_i617.UserCubit>(
+      () => _i617.UserCubit(gh<_i480.UserRepository>()),
     );
-    gh.factory<_i434.UserCubit>(
-      () => _i434.UserCubit(gh<_i480.UserRepository>()),
+    gh.lazySingleton<_i57.QuoteRepository>(
+      () => _i816.QuoteRepositoryImpl(gh<_i917.QuoteClient>()),
     );
-    gh.singleton<_i281.LoginCubit>(
-      () => _i281.LoginCubit(
+    gh.singleton<_i69.LoginCubit>(
+      () => _i69.LoginCubit(
         gh<_i871.AuthRepository>(),
         gh<_i860.ErrorEventService>(),
       ),
     );
-    gh.factory<_i422.QuoteCubit>(
-      () => _i422.QuoteCubit(
-        gh<_i48.QuoteRepository>(),
+    gh.factory<_i337.QuoteCubit>(
+      () => _i337.QuoteCubit(
+        gh<_i57.QuoteRepository>(),
         gh<_i816.TranslationService>(),
       ),
     );

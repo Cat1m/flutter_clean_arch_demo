@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/auth/presentation/bloc/auth_state.dart';
-import 'package:reqres_in/src/features/auth/presentation/bloc/login_cubit.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/auth_state.dart';
+import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
