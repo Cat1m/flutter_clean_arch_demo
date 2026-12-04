@@ -37,12 +37,14 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       # Bắt file generated bị sửa tay hoặc quên chạy build_runner sau khi đổi annotation.
+      # Chỉ xét lib/: `flutter pub get` trên Linux còn sinh lại GeneratedPluginRegistrant của
+      # macos/linux/windows, không liên quan tới build_runner.
       - name: File generated phải khớp nguồn
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::File generated lệch với nguồn. Chạy build_runner rồi commit lại:"
-            git status --porcelain
-            git diff --stat
+          if [ -n "$(git status --porcelain -- lib)" ]; then
+            echo "::error::File generated trong lib/ lệch với nguồn. Chạy build_runner rồi commit lại:"
+            git status --porcelain -- lib
+            git diff --stat -- lib
             exit 1
           fi
 
