@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart' as _i583;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../app/router/app_router.dart' as _i180;
 import '../../features/auth/data/datasources/auth_client.dart' as _i190;
 import '../../features/auth/presentation/cubit/login_cubit.dart' as _i69;
 import '../../features/auth/repository/auth_repository.dart' as _i871;
@@ -35,7 +36,6 @@ import '../crypto/pin_lock_service.dart' as _i1008;
 import '../crypto/rust_crypto_service.dart' as _i763;
 import '../error/error_cubit.dart' as _i538;
 import '../error/error_event_service.dart' as _i860;
-import '../navigation/router_module.dart' as _i358;
 import '../network/cache_store.dart' as _i705;
 import '../network/dio_client.dart' as _i667;
 import '../network/network_service.dart' as _i1025;
@@ -57,6 +57,7 @@ extension GetItInjectableX on _i174.GetIt {
     final registerModule = _$RegisterModule();
     final routerModule = _$RouterModule();
     gh.singleton<_i589.PdfFontHelper>(() => registerModule.pdfFontHelper);
+    gh.lazySingleton<_i583.GoRouter>(() => routerModule.router);
     gh.lazySingleton<_i1008.PinLockService>(() => _i1008.PinLockService());
     gh.lazySingleton<_i763.RustCryptoService>(() => _i763.RustCryptoService());
     await gh.lazySingletonAsync<_i460.SharedPreferences>(
@@ -67,7 +68,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i860.ErrorEventService(),
       dispose: (i) => i.dispose(),
     );
-    gh.lazySingleton<_i583.GoRouter>(() => routerModule.router);
     gh.lazySingleton<_i1025.NetworkService>(
       () => _i1025.NetworkService(),
       dispose: (i) => i.dispose(),
@@ -156,4 +156,4 @@ extension GetItInjectableX on _i174.GetIt {
 
 class _$RegisterModule extends _i291.RegisterModule {}
 
-class _$RouterModule extends _i358.RouterModule {}
+class _$RouterModule extends _i180.RouterModule {}

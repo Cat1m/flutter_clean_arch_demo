@@ -1,4 +1,4 @@
-// lib/src/core/navigation/router_module.dart
+// lib/src/app/router/app_router.dart
 
 import 'dart:async';
 
@@ -9,6 +9,7 @@ import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/di/injection.dart'; // Để dùng getIt
 import 'package:reqres_in/src/core/error/debug_error_bus_page.dart';
 import 'package:reqres_in/src/core/navigation/custom_dialog_page.dart';
+import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/navigation/stream_listenable.dart';
 import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 import 'package:reqres_in/src/features/auth/presentation/cubit/auth_state.dart';
@@ -20,14 +21,6 @@ import 'package:reqres_in/src/features/benchmark/presentation/pages/benchmark_pa
 import 'package:reqres_in/src/features/home/presentation/pages/home_page.dart';
 import 'package:reqres_in/src/features/pdf_demo/presentation/pages/pdf_test_page.dart';
 import 'package:reqres_in/src/features/user/presentation/pages/user_page.dart';
-
-// (Bạn cũng cần import LoginResponse nếu dùng state.extra cho HomePage)
-// import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
-
-/// Key cho root Navigator — dùng để show dialog/navigate
-/// từ những nơi nằm trên Navigator trong widget tree
-/// (ví dụ: GlobalErrorListener trong MaterialApp.builder).
-final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 @module // 1. Đánh dấu đây là một Module
 abstract class RouterModule {
@@ -46,7 +39,12 @@ abstract class RouterModule {
 
       // 5. Khai báo các route (đường dẫn)
       routes: [
-        GoRoute(path: '/', builder: (context, state) => const SplashPage()),
+        GoRoute(
+          path: '/',
+          builder: (context, state) => SplashPage(
+            authenticatedBuilder: (user) => HomePage(userData: user),
+          ),
+        ),
         GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
         GoRoute(
           path: '/session-expired',
