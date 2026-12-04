@@ -42,7 +42,9 @@ flutter_rust_bridge_codegen generate
 
 - **`di/`** — GetIt + Injectable. All services/repos/cubits registered via annotations. Access with `getIt<T>()`.
 - **`network/`** — Dio client with interceptor chain (order matters): Auth → Token → Logger → Error. `Failure` is a sealed class hierarchy (`ServerFailure`, `ConnectionFailure`, `AuthFailure`, `CacheFailure`, `UnknownFailure`).
-- **`auth/`** — Bearer token auth. `TokenInterceptor` handles 401→refresh→retry with a separate Dio instance to avoid loops. `AuthEventService` broadcasts session expiration via streams.
+- **`auth/`** — Bearer token auth. `TokenInterceptor` handles 401→refresh→retry with a separate Dio instance to avoid loops. Session expiration goes through the Error Bus (fatal `AuthFailure`), which `LoginCubit` listens to.
+- **`error/`** — App-wide Error Bus: `ErrorEventService` stream → `ErrorCubit` (dedups same failure type within 3s) → `GlobalErrorListener` maps severity to UI (snackbar/dialog/redirect). Cross-cutting errors (offline, session expired, 5xx) go here; business errors stay in feature cubits. Design: `docs/plans/2026-03-19-core-error-bus.md`.
+- **`logging/`** — `AppLogger`, the single logging entry point (no `print`/`debugPrint`).
 - **`navigation/`** — GoRouter with auth-based redirects. Listens to `LoginCubit` via `StreamListenable` adapter.
 - **`env/`** — Uses `envied` package. Secrets in `.env` file (git-ignored), accessed via generated `Env` class.
 - **`storage/`** — `SecureStorageService` (tokens, encrypted via `RustCryptoService`) and `SettingsService` (SharedPreferences).
@@ -82,3 +84,7 @@ Three demo features live here: AES-256-GCM encryption for `SecureStorageService`
 ## Lint Rules
 
 `analysis_options.yaml` enforces strict mode: no implicit casts, no implicit dynamics, `prefer_single_quotes`, `require_trailing_commas`. Comments are in Vietnamese.
+<!-- cs:chien -->
+@.agent_chien/GOAL.md
+@.agent_chien/HANDOFF.md
+<!-- /cs:chien -->
