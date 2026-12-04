@@ -11,3 +11,9 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [ ] Test Play Integrity thật qua Play Console (Internal testing / Internal app sharing). (từ lib/src/core/ai/README.md §3.3)
 - [ ] Xoá `debugPrint` tạm ở `firebase_ai_translation_service.dart` sau khi App Check chạy được. (từ lib/src/core/ai/README.md:129)
 - [x] Cập nhật CLAUDE.md: bỏ `AuthEventService` (đã thay bằng Error Bus), thêm `core/error/`, `core/logging/`. (từ login_cubit.dart:23)
+- [x] Phase 0: tổ chức lại folder (app/ · features/ · kits/ · core/), mỗi feature một client, CATALOG. (branch refactor/phase-0-layout)
+- [ ] Phase 1: sensors — `.gitattributes`, `tool/check_layers.dart`, hooks, CI. (plan phase-0/1 đã duyệt 2026-12-04)
+- [ ] `core/storage` bỏ phụ thuộc `LoginResponse` của auth: lưu token/user dạng primitive. Cần test `SecureStorageService` trước.
+- [ ] Tách `core/crypto` (Rust) thành kit: cần interface `CipherService` trong core để `core/storage` không gọi thẳng Rust.
+- [ ] Gắn tag `network` cho test badssl.com trong `test/core/network/dio_client_test.dart` (gọi mạng thật, fail chập chờn).
+- Ghi chú: path `lib/src/core/ai/` ở các dòng cũ nay là `lib/src/kits/ai_translation/`.
