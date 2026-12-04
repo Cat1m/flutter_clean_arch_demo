@@ -17,8 +17,12 @@ flutter run
 # Run analysis
 flutter analyze
 
-# Run tests
+# Layer dependency rules (app → features → kits → core); exceptions in tool/layer_allowlist.dart
+dart tool/check_layers.dart
+
+# Run tests (SKIP_INTEGRATION skips the group that hits badssl.com over the network)
 flutter test
+flutter test --dart-define=SKIP_INTEGRATION=true
 flutter test test/path/to/specific_test.dart
 
 # Run integration tests — one file at a time on a device/emulator (running the whole folder hits connection errors)
@@ -91,6 +95,13 @@ Five generators are active — after modifying annotated classes, always run `bu
 Three demo features live here: AES-256-GCM encryption for `SecureStorageService`, PIN+Argon2 key derivation (`PinLockService`), and a Dart-vs-Rust Fibonacci benchmark (`/rust-benchmark`).
 
 **Important:** `cargokit` builds Rust in the same profile as Flutter — `flutter run` (debug) builds Rust unoptimized, so Rust can appear *slower* than Dart there. Only `flutter run --release` reflects real Rust performance. Also: never mark a slow Rust function `#[frb(sync)]` (blocks the Dart UI thread) — only fast functions (AES-GCM, key/salt generation) should be sync; anything CPU-heavy (Argon2, benchmarks) should stay async.
+
+## Guards (hooks + CI)
+
+`.claude/settings.json` runs `tool/hooks/claude_hook.dart`: **pre** blocks hand edits to generated files (`*.g.dart`,
+`*.freezed.dart`, `*.config.dart`, `lib/src/rust/**`, `firebase_options.dart`), `.env` and signing files — regenerate
+instead; **post** runs `dart format` on the edited file; **stop** runs `flutter analyze` + `check_layers` when Dart
+files changed. CI (`.github/workflows/ci.yaml`) also fails when `build_runner` output differs from what is committed.
 
 ## Lint Rules
 

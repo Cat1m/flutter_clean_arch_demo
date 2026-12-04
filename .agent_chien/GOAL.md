@@ -15,5 +15,7 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [ ] Phase 1: sensors — `.gitattributes`, `tool/check_layers.dart`, hooks, CI. (plan phase-0/1 đã duyệt 2026-12-04)
 - [ ] `core/storage` bỏ phụ thuộc `LoginResponse` của auth: lưu token/user dạng primitive. Cần test `SecureStorageService` trước.
 - [ ] Tách `core/crypto` (Rust) thành kit: cần interface `CipherService` trong core để `core/storage` không gọi thẳng Rust.
-- [ ] Gắn tag `network` cho test badssl.com trong `test/core/network/dio_client_test.dart` (gọi mạng thật, fail chập chờn).
+- [x] Gắn tag `network` cho test badssl.com trong `test/core/network/dio_client_test.dart` (gọi mạng thật, fail chập chờn).
+- Ghi chú: test badssl.com không gắn tag mà dùng cơ chế có sẵn `--dart-define=SKIP_INTEGRATION=true` (CI dùng cách này).
+- Ghi chú: Phase 1 đã code xong trên branch chore/phase-1-sensors; còn chờ push để CI chạy lần đầu trên GitHub.
 - Ghi chú: path `lib/src/core/ai/` ở các dòng cũ nay là `lib/src/kits/ai_translation/`.
