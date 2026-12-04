@@ -17,6 +17,7 @@ analyzer:
     - "**/*.config.dart"   # File sinh bởi injectable
     - "lib/src/rust/**"     # File sinh bởi flutter_rust_bridge_codegen
     - "build/**"           # SwiftPM checkouts và build artifacts
+    - "rust_builder/**"    # cargokit vendored, có pubspec riêng (chỉ pub get khi build Rust)
     - android/**
     - ios/**
     - web/**
