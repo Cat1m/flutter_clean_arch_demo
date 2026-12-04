@@ -3,14 +3,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/features/quote/data/datasources/quote_client.dart';
 import 'package:reqres_in/src/features/quote/models/quote_model.dart';
 import 'package:reqres_in/src/features/quote/repositories/quote_repository_impl.dart';
-import 'package:reqres_in/src/shared/data/remote/api_service.dart';
 
-class MockApiService extends Mock implements ApiService {}
+class MockQuoteClient extends Mock implements QuoteClient {}
 
 void main() {
-  late MockApiService api;
+  late MockQuoteClient api;
   late QuoteRepositoryImpl repository;
 
   const quote = QuoteModel(
@@ -20,7 +20,7 @@ void main() {
   );
 
   setUp(() {
-    api = MockApiService();
+    api = MockQuoteClient();
     repository = QuoteRepositoryImpl(api);
   });
 

@@ -3,20 +3,20 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/features/user/data/datasources/user_client.dart';
 import 'package:reqres_in/src/features/user/models/user_model.dart';
 import 'package:reqres_in/src/features/user/repository/user_repository_impl.dart';
-import 'package:reqres_in/src/shared/data/remote/api_service.dart';
 
-class MockApiService extends Mock implements ApiService {}
+class MockUserClient extends Mock implements UserClient {}
 
 class FakeUser extends Fake implements User {}
 
 void main() {
-  late MockApiService api;
+  late MockUserClient api;
   late UserRepositoryImpl repository;
 
   setUp(() {
-    api = MockApiService();
+    api = MockUserClient();
     repository = UserRepositoryImpl(api);
   });
 

@@ -5,21 +5,18 @@ import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 import 'package:reqres_in/src/core/storage/settings_service.dart';
+import 'package:reqres_in/src/features/auth/data/datasources/auth_client.dart';
 import 'package:reqres_in/src/features/auth/models/auth_models.dart';
 import 'package:reqres_in/src/features/auth/repository/auth_repository_impl.dart';
-import 'package:reqres_in/src/features/user/models/user_model.dart';
-import 'package:reqres_in/src/shared/data/remote/api_service.dart';
 
-class MockApiService extends Mock implements ApiService {}
+class MockAuthClient extends Mock implements AuthClient {}
 
 class MockSecureStorageService extends Mock implements SecureStorageService {}
 
 class MockSettingsService extends Mock implements SettingsService {}
 
-class FakeUser extends Fake implements User {}
-
 void main() {
-  late MockApiService api;
+  late MockAuthClient api;
   late MockSecureStorageService storage;
   late MockSettingsService settings;
   late AuthRepositoryImpl repository;
@@ -47,7 +44,7 @@ void main() {
   });
 
   setUp(() {
-    api = MockApiService();
+    api = MockAuthClient();
     storage = MockSecureStorageService();
     settings = MockSettingsService();
     repository = AuthRepositoryImpl(api, storage, settings);
@@ -110,12 +107,12 @@ void main() {
       final result = await repository.checkAuthStatus();
 
       expect(result.isLeft(), isTrue);
-      verifyNever(() => api.getMe());
+      verifyNever(() => api.verifyToken());
     });
 
     test('token hợp lệ + có user data → trả user data', () async {
       when(() => settings.getRememberMe()).thenReturn(true);
-      when(() => api.getMe()).thenAnswer((_) async => FakeUser());
+      when(() => api.verifyToken()).thenAnswer((_) async {});
       when(() => storage.getUserData()).thenAnswer((_) async => response);
 
       final result = await repository.checkAuthStatus();
@@ -125,7 +122,9 @@ void main() {
 
     test('AuthFailure (401) → xoá token', () async {
       when(() => settings.getRememberMe()).thenReturn(true);
-      when(() => api.getMe()).thenThrow(dioError(AuthFailure.unauthorized));
+      when(
+        () => api.verifyToken(),
+      ).thenThrow(dioError(AuthFailure.unauthorized));
 
       final result = await repository.checkAuthStatus();
 
@@ -138,7 +137,9 @@ void main() {
 
     test('mất mạng (ConnectionFailure) → KHÔNG xoá token', () async {
       when(() => settings.getRememberMe()).thenReturn(true);
-      when(() => api.getMe()).thenThrow(dioError(ConnectionFailure.noInternet));
+      when(
+        () => api.verifyToken(),
+      ).thenThrow(dioError(ConnectionFailure.noInternet));
 
       final result = await repository.checkAuthStatus();
 
