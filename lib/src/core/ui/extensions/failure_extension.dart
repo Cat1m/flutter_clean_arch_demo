@@ -1,10 +1,10 @@
-// lib/src/shared/extensions/failure_extension.dart
+// lib/src/core/ui/extensions/failure_extension.dart
 
 import 'package:reqres_in/src/core/network/failures.dart';
 
 /// ✅ Extension để chuyển đổi Failure thành message hiển thị cho user
 ///
-/// Đặt ở Shared layer vì:
+/// Đặt ở core/ui (không phải core/network) vì:
 /// - Chứa presentation logic (UI messages)
 /// - Có thể localize dễ dàng
 /// - Không làm "ô nhiễm" Core network module

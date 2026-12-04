@@ -27,8 +27,6 @@ import '../../features/user/data/datasources/user_client.dart' as _i840;
 import '../../features/user/presentation/bloc/user_cubit.dart' as _i434;
 import '../../features/user/repository/user_repository.dart' as _i480;
 import '../../features/user/repository/user_repository_impl.dart' as _i57;
-import '../../shared/data/remote/file_upload_service.dart' as _i931;
-import '../../shared/theme/theme_cubit.dart' as _i0;
 import '../ai/firebase_ai_translation_service.dart' as _i147;
 import '../ai/translation_service.dart' as _i816;
 import '../auth/interceptors/auth_interceptor.dart' as _i164;
@@ -46,6 +44,7 @@ import '../pdf/infrastructure/pdf_font_helper.dart' as _i589;
 import '../pdf/infrastructure/pdf_service_impl.dart' as _i916;
 import '../storage/secure_storage_service.dart' as _i666;
 import '../storage/settings_service.dart' as _i112;
+import '../ui/theme/theme_cubit.dart' as _i967;
 import 'register_module.dart' as _i291;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -88,8 +87,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i112.SettingsService>(
       () => _i112.SettingsService(gh<_i460.SharedPreferences>()),
     );
-    gh.lazySingleton<_i0.ThemeCubit>(
-      () => _i0.ThemeCubit(gh<_i460.SharedPreferences>()),
+    gh.lazySingleton<_i967.ThemeCubit>(
+      () => _i967.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i538.ErrorCubit>(
       () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
@@ -125,9 +124,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i480.UserRepository>(
       () => _i57.UserRepositoryImpl(gh<_i840.UserClient>()),
-    );
-    gh.lazySingleton<_i931.FileUploadService>(
-      () => _i931.FileUploadService(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i871.AuthRepository>(
       () => _i932.AuthRepositoryImpl(
