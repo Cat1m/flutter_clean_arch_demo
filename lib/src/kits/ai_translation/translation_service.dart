@@ -1,4 +1,4 @@
-// lib/core/ai/translation_service.dart
+// lib/src/kits/ai_translation/translation_service.dart
 
 import 'package:dartz/dartz.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
@@ -7,7 +7,7 @@ import 'package:reqres_in/src/core/network/failures.dart';
 ///
 /// Hiện thực đang chạy trong app: `FirebaseAiTranslationService` — gọi qua
 /// Firebase AI Logic, không lộ API key phía client (Firebase quản lý xác
-/// thực/quota ở backend). Xem `core/ai/README.md` để biết chi tiết.
+/// thực/quota ở backend). Xem `kits/ai_translation/README.md` để biết chi tiết.
 abstract class TranslationService {
   Future<Either<Failure, String>> translate({
     required String text,

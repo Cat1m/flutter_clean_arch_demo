@@ -1,4 +1,4 @@
-// lib/core/ai/firebase_ai_translation_service.dart
+// lib/src/kits/ai_translation/firebase_ai_translation_service.dart
 
 import 'package:dartz/dartz.dart';
 import 'package:firebase_ai/firebase_ai.dart';

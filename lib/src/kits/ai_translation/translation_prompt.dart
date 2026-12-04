@@ -1,4 +1,4 @@
-// lib/core/ai/translation_prompt.dart
+// lib/src/kits/ai_translation/translation_prompt.dart
 
 /// Prompt dùng chung cho mọi cách gọi AI dịch văn bản (REST thô lẫn Firebase
 /// AI Logic), để đảm bảo cả 2 luôn hỏi model theo đúng 1 kiểu.

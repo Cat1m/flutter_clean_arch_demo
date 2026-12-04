@@ -8,7 +8,7 @@ import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
 /// Interceptor chuyên xử lý việc Refresh Token khi gặp lỗi 401.
-/// Nó hoạt động độc lập với ApiService chính để tránh vòng lặp phụ thuộc.
+/// Nó hoạt động độc lập với Dio chính (của các Retrofit client) để tránh vòng lặp phụ thuộc.
 @lazySingleton
 class TokenInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
