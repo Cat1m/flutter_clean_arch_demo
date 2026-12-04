@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:reqres_in/src/core/ui/theme/theme_cubit.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/auth/models/auth_models.dart';
-import 'package:reqres_in/src/features/quote/widgets/random_quote_widget.dart';
-import 'package:reqres_in/src/shared/theme/theme_cubit.dart';
+import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
+import 'package:reqres_in/src/features/quote/presentation/widgets/random_quote_widget.dart';
 
 class _FeatureItem {
   final IconData icon;

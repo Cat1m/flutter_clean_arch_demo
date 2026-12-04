@@ -1,0 +1,56 @@
+# Catalog: các phần lấy được sang app mới
+
+Repo này vừa là showcase vừa là **repo tham khảo**. Khi dựng app mới, cho AI đọc file này trước để chọn phần cần
+lấy, rồi đọc README của phần đó (mục "Port sang app mới") để chép đúng.
+
+**Luật phụ thuộc:** `app/ → features/ → kits/ → core/`. Phần nào nằm càng thấp càng dễ lấy riêng.
+Cột "Phụ thuộc trong repo" là những thứ phải chép kèm.
+
+Toolchain đã build xanh lần cuối: **Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · 2026-12-04**.
+Model có thể đề xuất version mới hơn; giữ version dưới đây trừ khi bạn chủ động nâng.
+
+## Core: nền mọi app cần (`lib/src/core/`)
+
+| Phần | Đường dẫn | Làm gì | Package chính | Phụ thuộc trong repo | Tài liệu |
+|---|---|---|---|---|---|
+| Network | `core/network/` | `DioClient` + interceptor (Auth → Token → Logger → Error), `Failure` sealed, `BaseRepository` (safeApiCall + 3 chiến lược cache) | `dio ^5.9.0`, `dartz`, `connectivity_plus ^7.0.0` | `core/error` | doc comment trong code |
+| Auth (token) | `core/auth/` | `@noAuth`/`@userToken`, `TokenInterceptor` 401 → refresh → retry | `dio` | `core/network`, `core/storage`, `core/error`, `core/logging` | `CLAUDE.md` |
+| Error Bus | `core/error/` | Lỗi xuyên app (offline, hết phiên, 5xx) → `ErrorCubit` (lọc trùng 3s) → `GlobalErrorListener` | `flutter_bloc ^9.1.1` | `core/network`, `core/navigation`, `core/di` | `docs/plans/2026-03-19-core-error-bus.md` |
+| Logging | `core/logging/` | `AppLogger`, điểm log duy nhất | — | — | `core/logging/README.md` |
+| Storage | `core/storage/` | `SecureStorageService` (token, mã hoá bằng Rust), `SettingsService` | `flutter_secure_storage ^9.2.4`, `shared_preferences ^2.5.3` | `core/crypto`, `core/logging`, ⚠️ model `LoginResponse` của auth (nợ kỹ thuật) | — |
+| Crypto (Rust) | `core/crypto/` + `rust/` | AES-256-GCM khi lưu trữ, PIN + Argon2 | `flutter_rust_bridge 2.11.1`, cargokit | `core/logging`, `rust/`, `rust_builder/`, `lib/src/rust/` | `rust/README.md` |
+| UI | `core/ui/` | Theme sáng/tối, design token, widget dùng chung, `ThemeCubit`, `FailureExtension` | `google_fonts ^6.3.2` | `core/network` (Failure) | — |
+| Env | `core/env/` | `envied`, đọc `.env` (bị gitignore; mẫu ở `.env.example`) | `envied ^1.3.1` | — | — |
+| DI | `core/di/` | GetIt + injectable; `injection.config.dart` là file generated | `get_it`, `injectable` | — | — |
+
+## Kits: khả năng tuỳ chọn (`lib/src/kits/`)
+
+| Kit | Đường dẫn | Làm gì | Package chính | Phụ thuộc trong repo | Native/config | Trạng thái |
+|---|---|---|---|---|---|---|
+| PDF | `kits/pdf/` | Tạo, xem, chia sẻ PDF; tiếng Việt, ảnh, QR, bảng | `pdf ^3.11.3`, `printing`, `syncfusion_flutter_pdfviewer ^32.1.22` | `core/logging` | font Roboto trong `assets/fonts/` | ✅ verified 2026-12-04 · [README](../lib/src/kits/pdf/README.md) |
+| AI translation | `kits/ai_translation/` | Dịch qua Gemini bằng Firebase AI Logic, không lộ API key | `firebase_ai ^3.13.1`, `firebase_app_check ^0.4.5` | `core/network` (Failure) | Firebase project, App Check, `flutterfire configure` | ⚠️ debug OK, Play Integrity thật chưa verify · [README](../lib/src/kits/ai_translation/README.md) |
+
+## Features: màn hình demo (`lib/src/features/`)
+
+Layout chuẩn: `data/{datasources,models}` · `repository/` (interface + impl) · `presentation/{cubit,pages,widgets}`.
+**Feature mẫu để chép khi tạo feature mới: `quote`.**
+
+| Feature | Route | Minh hoạ | Test |
+|---|---|---|---|
+| `auth` | `/`, `/login`, `/session-expired` | Login, remember me, kiểm tra phiên, hết phiên qua Error Bus | cubit, repository, splash |
+| `user` | `/profile` | Gọi API có token, ô ví khoá bằng PIN (Rust Argon2) | cubit, repository |
+| `quote` | (trong home) | **Feature mẫu**: client riêng → repository → cubit, dịch bằng kit AI | cubit, repository |
+| `home` | `/` khi đã đăng nhập | Dashboard ghép các feature khác | widget |
+| `pdf_demo` | `/pdf-test` | Dùng kit PDF tạo CV | widget |
+| `benchmark` | `/rust-benchmark` | So sánh Fibonacci Dart và Rust | integration |
+
+## App (`lib/src/app/`)
+
+| Phần | Đường dẫn | Ghi chú |
+|---|---|---|
+| Router | `app/router/app_router.dart` | GoRouter + redirect theo `LoginCubit`. Tầng duy nhất được biết mọi feature |
+
+## Integration test (`integration_test/`)
+
+`crypto_test.dart`, `pin_lock_test.dart`, `benchmark_test.dart`, `simple_test.dart`: chạy **từng file** trên thiết bị
+thật/emulator, không chạy gộp cả thư mục.

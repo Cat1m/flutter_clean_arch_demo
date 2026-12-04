@@ -4,13 +4,13 @@ import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 import 'package:reqres_in/src/core/storage/settings_service.dart';
-import 'package:reqres_in/src/features/auth/models/auth_models.dart';
+import 'package:reqres_in/src/features/auth/data/datasources/auth_client.dart';
+import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 import 'package:reqres_in/src/features/auth/repository/auth_repository.dart';
-import 'package:reqres_in/src/shared/data/remote/api_service.dart';
 
 @LazySingleton(as: AuthRepository)
 class AuthRepositoryImpl implements AuthRepository {
-  final ApiService _apiService;
+  final AuthClient _apiService;
   final SecureStorageService _storageService;
   final SettingsService _settingsService;
 
@@ -89,7 +89,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
     try {
       // 1. Gọi API verify token
-      await _apiService.getMe();
+      await _apiService.verifyToken();
 
       // 2. Lấy data local
       final userData = await _storageService.getUserData();

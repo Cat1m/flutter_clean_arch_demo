@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/error/error_state.dart';
-import 'package:reqres_in/src/core/navigation/router_module.dart';
+import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 
 /// Widget bọc child trong [BlocListener<ErrorCubit>].

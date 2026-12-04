@@ -9,8 +9,6 @@ import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/network/dio_client.dart';
 import 'package:reqres_in/src/core/network/logger_interceptor.dart';
 import 'package:reqres_in/src/core/network/network_service.dart';
-import 'package:reqres_in/src/core/pdf/infrastructure/pdf_font_helper.dart';
-import 'package:reqres_in/src/shared/data/remote/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 //! nhớ chạy lại: dart run build_runner build --delete-conflicting-outputs
@@ -79,13 +77,4 @@ abstract class RegisterModule {
   // b. Cung cấp Dio instance từ DioClient
   @lazySingleton
   Dio dio(DioClient client) => client.dio;
-
-  @lazySingleton
-  ApiService apiService(Dio dio) => ApiService(dio);
-
-  // --------------------------------------------------------
-  // PDF MODULE
-  // --------------------------------------------------------
-  @singleton
-  PdfFontHelper get pdfFontHelper => PdfFontHelper.instance;
 }

@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/user/models/user_model.dart';
-import 'package:reqres_in/src/features/user/presentation/bloc/user_cubit.dart';
-import 'package:reqres_in/src/features/user/presentation/bloc/user_state.dart';
+import 'package:reqres_in/src/features/user/data/models/user_model.dart';
+import 'package:reqres_in/src/features/user/presentation/cubit/user_cubit.dart';
+import 'package:reqres_in/src/features/user/presentation/cubit/user_state.dart';
 import 'package:reqres_in/src/features/user/presentation/widgets/pin_locked_wallet_tile.dart';
 
 class UserView extends StatelessWidget {

@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/shared/extensions/failure_extension.dart';
 
 /// Widget hiển thị lỗi chuẩn hoá, tái sử dụng cho mọi feature.
 /// Tự động hiện nút "Thử lại" khi [Failure.shouldRetry] là true và có [onRetry].

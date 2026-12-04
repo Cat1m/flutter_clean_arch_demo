@@ -17,12 +17,16 @@ flutter run
 # Run analysis
 flutter analyze
 
-# Run tests
+# Layer dependency rules (app → features → kits → core); exceptions in tool/layer_allowlist.dart
+dart tool/check_layers.dart
+
+# Run tests (SKIP_INTEGRATION skips the group that hits badssl.com over the network)
 flutter test
+flutter test --dart-define=SKIP_INTEGRATION=true
 flutter test test/path/to/specific_test.dart
 
-# Run integration tests
-flutter test integration_test/
+# Run integration tests — one file at a time on a device/emulator (running the whole folder hits connection errors)
+flutter test integration_test/crypto_test.dart
 
 # Regenerate Rust FFI bindings (after modifying rust/src/)
 flutter_rust_bridge_codegen generate
@@ -30,28 +34,43 @@ flutter_rust_bridge_codegen generate
 
 ## Architecture
 
-**Clean Architecture** with three layers per feature (`lib/src/features/<feature>/`):
+This repo is a showcase **and a reference repo**: new apps pull individual pieces from it. `docs/CATALOG.md` lists every
+core module, kit and feature with its dependencies and verified toolchain; keep it in sync when adding or moving one.
 
-- **`data/`** — Retrofit API clients (`@RestApi`), Freezed models with JSON serialization
-- **`repository/`** — Abstract interface + `Impl` that combines API calls, storage, and error mapping
-- **`presentation/`** — Pages (scaffold), Views (stateful UI), Cubits (state management with sealed state classes)
+`lib/src/` has four tiers. **Dependencies point one way: `app/ → features/ → kits/ → core/`.**
 
-**Dependency flow:** Presentation → Repository (abstract) → Data. Cubits depend on repositories, never on datasources directly.
+- **`app/`** — App composition. `app/router/app_router.dart` is the only place that knows every feature.
+- **`features/<f>/`** — Screens. **New features copy the layout of `features/quote/`** (the exemplar):
+  - `data/datasources/<f>_client.dart` — the feature's own Retrofit client, self-registered with `@lazySingleton` + `@factoryMethod`
+  - `data/models/` — Freezed DTOs
+  - `repository/` — abstract `<F>Repository` + `<F>RepositoryImpl` (mix in `BaseRepository`, use `safeApiCall`)
+  - `presentation/cubit/` (cubit + state in separate files), `presentation/pages/`, `presentation/widgets/`
+- **`kits/`** — Optional capabilities (`pdf`, `ai_translation`), each portable as a whole folder with its own DI module
+  and a README "Port sang app mới" section.
+- **`core/`** — What every app needs. Must not import `features/`, `kits/` or `app/`.
+
+Rules: cubits depend on repository interfaces (and core services), never on clients. Presentation never imports
+`data/datasources/` or `*_repository_impl.dart`. A feature never imports another feature's `data/` or `repository/`.
+Known exceptions: `home` composes other features' presentation; `core/storage` still uses auth's `LoginResponse`
+(tracked in `.agent_chien/GOAL.md`); `core/di/injection.config.dart` is generated and imports everything.
 
 ## Core Modules (`lib/src/core/`)
 
-- **`di/`** — GetIt + Injectable. All services/repos/cubits registered via annotations. Access with `getIt<T>()`.
+- **`di/`** — GetIt + Injectable. Everything registered via annotations; `register_module.dart` only wires third-party and network objects. Access with `getIt<T>()`.
 - **`network/`** — Dio client with interceptor chain (order matters): Auth → Token → Logger → Error. `Failure` is a sealed class hierarchy (`ServerFailure`, `ConnectionFailure`, `AuthFailure`, `CacheFailure`, `UnknownFailure`).
 - **`auth/`** — Bearer token auth. `TokenInterceptor` handles 401→refresh→retry with a separate Dio instance to avoid loops. Session expiration goes through the Error Bus (fatal `AuthFailure`), which `LoginCubit` listens to.
 - **`error/`** — App-wide Error Bus: `ErrorEventService` stream → `ErrorCubit` (dedups same failure type within 3s) → `GlobalErrorListener` maps severity to UI (snackbar/dialog/redirect). Cross-cutting errors (offline, session expired, 5xx) go here; business errors stay in feature cubits. Design: `docs/plans/2026-03-19-core-error-bus.md`.
 - **`logging/`** — `AppLogger`, the single logging entry point (no `print`/`debugPrint`).
-- **`navigation/`** — GoRouter with auth-based redirects. Listens to `LoginCubit` via `StreamListenable` adapter.
+- **`navigation/`** — Router helpers: `StreamListenable` (lets GoRouter listen to `LoginCubit`), `CustomDialogPage`, `rootNavigatorKey`. The routes themselves live in `app/router/`.
 - **`env/`** — Uses `envied` package. Secrets in `.env` file (git-ignored), accessed via generated `Env` class.
 - **`storage/`** — `SecureStorageService` (tokens, encrypted via `RustCryptoService`) and `SettingsService` (SharedPreferences).
 - **`crypto/`** — `RustCryptoService` (AES-256-GCM at rest, backs `SecureStorageService`) and `PinLockService` (PIN + Argon2 key derivation). See `rust/README.md`.
-- **`pdf/`** — Standalone PDF module with domain/infrastructure/presentation layers. Uses `pdf` package for generation, Syncfusion for viewing.
-- **`ai/`** — `TranslationService` interface backed by Firebase AI Logic (`FirebaseAiTranslationService`, Gemini model). Requires Firebase project + App Check setup — see `lib/src/core/ai/README.md`.
-- **`ui/`** — App theme (light/dark), colors, text styles, dimensions, shared widgets.
+- **`ui/`** — App theme (light/dark) + `ThemeCubit`, colors, text styles, dimensions, shared widgets, `FailureExtension` (failure → user message).
+
+## Kits (`lib/src/kits/`)
+
+- **`pdf/`** — PDF generation/viewing with domain/infrastructure/presentation layers. `pdf` package + Syncfusion viewer. See its README.
+- **`ai_translation/`** — `TranslationService` backed by Firebase AI Logic (Gemini). Requires Firebase project + App Check — see its README.
 
 ## Key Patterns
 
@@ -77,9 +96,12 @@ Three demo features live here: AES-256-GCM encryption for `SecureStorageService`
 
 **Important:** `cargokit` builds Rust in the same profile as Flutter — `flutter run` (debug) builds Rust unoptimized, so Rust can appear *slower* than Dart there. Only `flutter run --release` reflects real Rust performance. Also: never mark a slow Rust function `#[frb(sync)]` (blocks the Dart UI thread) — only fast functions (AES-GCM, key/salt generation) should be sync; anything CPU-heavy (Argon2, benchmarks) should stay async.
 
-## Shared API Service
+## Guards (hooks + CI)
 
-`lib/src/shared/data/remote/api_service.dart` — Central Retrofit client with all endpoints (auth, user, quote). Feature-specific clients in `features/*/data/datasources/` are alternatives.
+`.claude/settings.json` runs `tool/hooks/claude_hook.dart`: **pre** blocks hand edits to generated files (`*.g.dart`,
+`*.freezed.dart`, `*.config.dart`, `lib/src/rust/**`, `firebase_options.dart`), `.env` and signing files — regenerate
+instead; **post** runs `dart format` on the edited file; **stop** runs `flutter analyze` + `check_layers` when Dart
+files changed. CI (`.github/workflows/ci.yaml`) also fails when `build_runner` output differs from what is committed.
 
 ## Lint Rules
 
