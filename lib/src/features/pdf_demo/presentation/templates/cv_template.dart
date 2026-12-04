@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:reqres_in/src/core/pdf/pdf_core_export.dart';
+import 'package:reqres_in/src/kits/pdf/pdf_core_export.dart';
 
 class CvTemplate {
   static Future<Uint8List> generate({

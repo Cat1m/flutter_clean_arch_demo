@@ -1,31 +1,48 @@
-# PDF Core Module
+# PDF Kit
 
-Module xử lý tạo, xem và chia sẻ PDF theo chuẩn Clean Architecture.  
+Kit xử lý tạo, xem và chia sẻ PDF theo chuẩn Clean Architecture.  
 Hỗ trợ: Tiếng Việt (Unicode), Ảnh, Link/QR, Table, View đẹp (Syncfusion).
+
+> **verified:** Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · 2026-12-04
+> **Demo dùng kit:** `lib/src/features/pdf_demo/` (route `/pdf-test`)
+
+---
+
+## 0. Port sang app mới (checklist)
+
+1. Chép nguyên thư mục `lib/src/kits/pdf/` sang app mới, đổi `package:reqres_in/` thành package của app.
+2. Thêm dependency ở mục 1 và font ở mục 2.
+3. DI: kit đã có sẵn `pdf_module.dart` (`@module` đăng ký `PdfFontHelper`) và `PdfServiceImpl` được đánh
+   `@LazySingleton(as: IPdfService)`. App dùng injectable chỉ cần chạy `build_runner`. App không dùng injectable
+   thì xem mục 3, Cách 2 hoặc Cách 3.
+4. `main.dart`: gọi `getIt<PdfFontHelper>().init()` sau `configureDependencies()` (mục 3).
+5. Phụ thuộc duy nhất vào `core/`: `core/logging/app_logger.dart` (trong `pdf_font_helper.dart`). App mới
+   chưa có `AppLogger` thì chép kèm hoặc đổi sang logger của app.
+6. Kiểm tra: mở trang demo tạo PDF tiếng Việt có dấu. Nếu font hiện ô vuông, xem mục 5.
 
 ---
 
 ## 1. Dependencies (pubspec.yaml)
 
-Copy các dòng sau vào `dependencies` của dự án mới:
+Copy các dòng sau vào `dependencies` của dự án mới (version đang dùng trong repo):
 
 ```yaml
 dependencies:
   # Core PDF Engine
-  pdf: ^3.10.0
-  printing: ^5.11.0       # Hỗ trợ in ấn & Share
-  path_provider: ^2.1.2   # Để lưu file tạm
-  http: ^1.2.0            # Để tải ảnh từ mạng vào PDF
+  pdf: ^3.11.3
+  printing: ^5.14.2       # Hỗ trợ in ấn & Share
+  path_provider: ^2.1.5   # Để lưu file tạm
+  http: ^1.6.0            # Để tải ảnh từ mạng vào PDF
 
   # UI Viewer (Optional - Nếu dùng view đẹp)
-  syncfusion_flutter_pdfviewer: ^24.1.41
-  share_plus: ^10.0.0
+  syncfusion_flutter_pdfviewer: ^32.1.22
+  share_plus: ^12.0.1
 
   # Utils
-  freezed_annotation: ^2.4.1
-  json_annotation: ^4.8.1
-  injectable: ^2.3.2      # Nếu dùng DI
-  get_it: ^7.6.0
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.9.0
+  injectable: ^2.5.2      # Nếu dùng DI
+  get_it: ^8.3.0
 ```
 
 ---
@@ -54,12 +71,11 @@ flutter:
 
 ### Cách 1: Sử dụng Injectable (Khuyến nghị)
 
-Nếu dự án dùng injectable, hãy thêm vào `RegisterModule` (thường ở `core/di/register_module.dart`):
+Kit đã kèm `pdf_module.dart`, injectable tự nhận khi chạy `build_runner`, không phải sửa `RegisterModule` của app:
 
 ```dart
 @module
-abstract class RegisterModule {
-  // Đăng ký Singleton cho PdfFontHelper
+abstract class PdfModule {
   @singleton
   PdfFontHelper get pdfFontHelper => PdfFontHelper.instance;
 }

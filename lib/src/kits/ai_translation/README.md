@@ -1,8 +1,28 @@
-# AI Core Module
+# AI Translation Kit
 
-Module tích hợp AI (Gemini) qua **Firebase AI Logic**, dùng cho demo dịch quote
+Kit tích hợp AI (Gemini) qua **Firebase AI Logic**, dùng cho demo dịch quote
 (EN → VI) ở trang chủ. Không lộ API key phía client — Firebase quản lý xác
 thực/quota ở backend, thay vì app tự cầm 1 API key như gọi REST trực tiếp.
+
+> **verified:** Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · 2026-12-04 (debug provider;
+> Play Integrity thật **chưa** verify được, xem 3.3)
+> **Feature dùng kit:** `lib/src/features/quote/` (`QuoteCubit.translateQuote`)
+
+---
+
+## 0. Port sang app mới (checklist)
+
+1. Chép `lib/src/kits/ai_translation/` sang app mới. Phụ thuộc duy nhất vào `core/`:
+   `core/network/failures.dart` (`Failure`, cho kết quả `Either<Failure, String>`). App mới chưa có thì chép
+   kèm hoặc đổi sang loại lỗi của app.
+2. Dependencies (version đang dùng): `firebase_core: ^4.11.0`, `firebase_ai: ^3.13.1`,
+   `firebase_app_check: ^0.4.5`, `dartz`, `injectable`.
+3. Làm mục 2 (Firebase project + `flutterfire configure`). Lệnh này sinh `lib/firebase_options.dart` và
+   `google-services.json`: **không chép hai file này từ repo này sang**, vì chúng gắn với Firebase project của repo.
+4. `main.dart`: `Firebase.initializeApp(...)` rồi `FirebaseAppCheck.instance.activate(...)` **trước**
+   `configureDependencies()` (xem `lib/main.dart` của repo này và mục 3).
+5. Đăng ký debug token App Check trong Firebase Console (mục 3.1), nếu không mọi request bị từ chối.
+6. Feature dùng kit chỉ inject `TranslationService`, không import `firebase_ai`.
 
 ---
 

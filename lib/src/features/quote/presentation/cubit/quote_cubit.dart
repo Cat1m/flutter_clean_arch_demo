@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:reqres_in/src/core/ai/translation_service.dart';
 import 'package:reqres_in/src/features/quote/presentation/cubit/quote_state.dart';
 import 'package:reqres_in/src/features/quote/repository/quote_repository.dart';
+import 'package:reqres_in/src/kits/ai_translation/translation_service.dart';
 
 @injectable // tương đương với factory
 class QuoteCubit extends Cubit<QuoteState> {

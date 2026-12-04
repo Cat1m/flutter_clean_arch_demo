@@ -2,12 +2,12 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:reqres_in/src/core/ai/translation_service.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/features/quote/data/models/quote_model.dart';
 import 'package:reqres_in/src/features/quote/presentation/cubit/quote_cubit.dart';
 import 'package:reqres_in/src/features/quote/presentation/cubit/quote_state.dart';
 import 'package:reqres_in/src/features/quote/repository/quote_repository.dart';
+import 'package:reqres_in/src/kits/ai_translation/translation_service.dart';
 
 class MockQuoteRepository extends Mock implements QuoteRepository {}
 

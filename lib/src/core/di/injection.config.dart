@@ -28,8 +28,13 @@ import '../../features/user/data/datasources/user_client.dart' as _i840;
 import '../../features/user/presentation/cubit/user_cubit.dart' as _i617;
 import '../../features/user/repository/user_repository.dart' as _i480;
 import '../../features/user/repository/user_repository_impl.dart' as _i57;
-import '../ai/firebase_ai_translation_service.dart' as _i147;
-import '../ai/translation_service.dart' as _i816;
+import '../../kits/ai_translation/firebase_ai_translation_service.dart'
+    as _i774;
+import '../../kits/ai_translation/translation_service.dart' as _i563;
+import '../../kits/pdf/domain/i_pdf_service.dart' as _i559;
+import '../../kits/pdf/infrastructure/pdf_font_helper.dart' as _i329;
+import '../../kits/pdf/infrastructure/pdf_service_impl.dart' as _i129;
+import '../../kits/pdf/pdf_module.dart' as _i639;
 import '../auth/interceptors/auth_interceptor.dart' as _i164;
 import '../auth/interceptors/token_interceptor.dart' as _i823;
 import '../crypto/pin_lock_service.dart' as _i1008;
@@ -39,9 +44,6 @@ import '../error/error_event_service.dart' as _i860;
 import '../network/cache_store.dart' as _i705;
 import '../network/dio_client.dart' as _i667;
 import '../network/network_service.dart' as _i1025;
-import '../pdf/domain/i_pdf_service.dart' as _i979;
-import '../pdf/infrastructure/pdf_font_helper.dart' as _i589;
-import '../pdf/infrastructure/pdf_service_impl.dart' as _i916;
 import '../storage/secure_storage_service.dart' as _i666;
 import '../storage/settings_service.dart' as _i112;
 import '../ui/theme/theme_cubit.dart' as _i967;
@@ -54,9 +56,10 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    final registerModule = _$RegisterModule();
+    final pdfModule = _$PdfModule();
     final routerModule = _$RouterModule();
-    gh.singleton<_i589.PdfFontHelper>(() => registerModule.pdfFontHelper);
+    final registerModule = _$RegisterModule();
+    gh.singleton<_i329.PdfFontHelper>(() => pdfModule.pdfFontHelper);
     gh.lazySingleton<_i583.GoRouter>(() => routerModule.router);
     gh.lazySingleton<_i1008.PinLockService>(() => _i1008.PinLockService());
     gh.lazySingleton<_i763.RustCryptoService>(() => _i763.RustCryptoService());
@@ -72,14 +75,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i1025.NetworkService(),
       dispose: (i) => i.dispose(),
     );
-    gh.lazySingleton<_i979.IPdfService>(() => _i916.PdfServiceImpl());
-    gh.lazySingleton<_i816.TranslationService>(
-      () => _i147.FirebaseAiTranslationService(),
+    gh.lazySingleton<_i563.TranslationService>(
+      () => _i774.FirebaseAiTranslationService(),
     );
     gh.lazySingleton<_i705.CacheStore>(() => _i705.InMemoryCacheStore());
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i763.RustCryptoService>()),
     );
+    gh.lazySingleton<_i559.IPdfService>(() => _i129.PdfServiceImpl());
     gh.lazySingleton<_i705.CacheStore>(
       () => _i705.SharedPrefsCacheStore(gh<_i460.SharedPreferences>()),
       instanceName: 'persistent',
@@ -113,15 +116,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.dio(gh<_i667.DioClient>()),
     );
-    gh.lazySingleton<_i190.AuthClient>(
-      () => registerModule.authClient(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i840.UserClient>(
-      () => registerModule.userClient(gh<_i361.Dio>()),
-    );
+    gh.lazySingleton<_i190.AuthClient>(() => _i190.AuthClient(gh<_i361.Dio>()));
     gh.lazySingleton<_i917.QuoteClient>(
-      () => registerModule.quoteClient(gh<_i361.Dio>()),
+      () => _i917.QuoteClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i840.UserClient>(() => _i840.UserClient(gh<_i361.Dio>()));
     gh.lazySingleton<_i480.UserRepository>(
       () => _i57.UserRepositoryImpl(gh<_i840.UserClient>()),
     );
@@ -138,22 +137,24 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i57.QuoteRepository>(
       () => _i816.QuoteRepositoryImpl(gh<_i917.QuoteClient>()),
     );
+    gh.factory<_i337.QuoteCubit>(
+      () => _i337.QuoteCubit(
+        gh<_i57.QuoteRepository>(),
+        gh<_i563.TranslationService>(),
+      ),
+    );
     gh.singleton<_i69.LoginCubit>(
       () => _i69.LoginCubit(
         gh<_i871.AuthRepository>(),
         gh<_i860.ErrorEventService>(),
       ),
     );
-    gh.factory<_i337.QuoteCubit>(
-      () => _i337.QuoteCubit(
-        gh<_i57.QuoteRepository>(),
-        gh<_i816.TranslationService>(),
-      ),
-    );
     return this;
   }
 }
 
-class _$RegisterModule extends _i291.RegisterModule {}
+class _$PdfModule extends _i639.PdfModule {}
 
 class _$RouterModule extends _i180.RouterModule {}
+
+class _$RegisterModule extends _i291.RegisterModule {}

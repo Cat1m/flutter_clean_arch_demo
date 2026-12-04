@@ -4,9 +4,9 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
-import 'package:reqres_in/src/core/ai/translation_prompt.dart';
-import 'package:reqres_in/src/core/ai/translation_service.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/kits/ai_translation/translation_prompt.dart';
+import 'package:reqres_in/src/kits/ai_translation/translation_service.dart';
 
 /// Bản đang thực sự chạy trong app: dịch qua Firebase AI Logic — không lộ
 /// API key phía client, Firebase quản lý xác thực/quota ở backend.
