@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:reqres_in/src/core/network/cache_store.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 import 'package:reqres_in/src/core/storage/settings_service.dart';
@@ -14,10 +15,17 @@ class AuthRepositoryImpl implements AuthRepository {
   final SecureStorageService _storageService;
   final SettingsService _settingsService;
 
+  /// Cache API của user hiện tại (in-memory + persistent): phải xoá khi đổi
+  /// phiên, nếu không user sau thấy dữ liệu của user trước.
+  final CacheStore _cache;
+  final CacheStore _persistentCache;
+
   AuthRepositoryImpl(
     this._apiService,
     this._storageService,
     this._settingsService,
+    this._cache,
+    @Named('persistent') this._persistentCache,
   );
 
   @override
@@ -34,6 +42,10 @@ class AuthRepositoryImpl implements AuthRepository {
           //expiresInMins: 1 //! test thôi mặc định 60p rồi
         ),
       );
+
+      // Phiên mới: bỏ cache của phiên trước (có thể là user khác, vd phiên
+      // trước hết hạn mà không logout).
+      await _clearCaches();
 
       if (rememberMe) {
         // --- PHIÊN ĐĂNG NHẬP "VĨNH VIỄN" ---
@@ -76,6 +88,12 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() async {
     await _storageService.clearAllTokens();
     await _settingsService.saveRememberMe(false);
+    await _clearCaches();
+  }
+
+  Future<void> _clearCaches() async {
+    await _cache.clear();
+    await _persistentCache.clear();
   }
 
   @override

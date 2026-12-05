@@ -11,6 +11,9 @@ class FakeServer implements HttpClientAdapter {
   final Map<String, Object Function(RequestOptions)> routes = {};
   final List<RequestOptions> requests = [];
 
+  /// Header thêm vào response của từng path (vd `Retry-After`).
+  final Map<String, Map<String, List<String>>> responseHeaders = {};
+
   /// Trả response JSON với [status] cho [path].
   void reply(String path, int status, [Object body = const {}]) =>
       routes[path] = (_) => (status, body);
@@ -42,6 +45,7 @@ class FakeServer implements HttpClientAdapter {
       status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+        ...?responseHeaders[options.path],
       },
     );
   }
