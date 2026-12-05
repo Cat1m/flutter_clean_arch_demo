@@ -60,8 +60,19 @@ class DioClient {
     this.trustedCertificates = const [],
   });
 
-  // ✅ Private factory method - Clean & Direct
-  Dio _createDio() {
+  /// Dio cùng cấu hình kết nối (timeout, certificate) nhưng không có interceptor.
+  ///
+  /// Dùng cho việc phải đi vòng qua chuỗi interceptor, như refresh token:
+  /// nếu gọi qua Dio chính, 401 của chính lời gọi refresh lại kích hoạt refresh.
+  static Dio bare({
+    required String baseUrl,
+    Duration connectTimeout = const Duration(seconds: 30),
+    Duration receiveTimeout = const Duration(seconds: 30),
+    Duration sendTimeout = const Duration(seconds: 30),
+    String contentType = 'application/json',
+    bool allowBadCertificate = false,
+    List<Uint8List> trustedCertificates = const [],
+  }) {
     final dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -96,6 +107,20 @@ class DioClient {
         return HttpClient()
           ..badCertificateCallback = (cert, host, port) => allowBadCertificate;
       },
+    );
+
+    return dio;
+  }
+
+  Dio _createDio() {
+    final dio = bare(
+      baseUrl: baseUrl,
+      connectTimeout: connectTimeout,
+      receiveTimeout: receiveTimeout,
+      sendTimeout: sendTimeout,
+      contentType: contentType,
+      allowBadCertificate: allowBadCertificate,
+      trustedCertificates: trustedCertificates,
     );
 
     // 1. Add custom interceptors từ bên ngoài (nếu có)

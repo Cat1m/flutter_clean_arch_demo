@@ -76,6 +76,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i563.TranslationService>(
       () => _i774.FirebaseAiTranslationService(),
     );
+    gh.lazySingleton<_i361.Dio>(
+      () => registerModule.bareDio(),
+      instanceName: 'bare',
+    );
     gh.lazySingleton<_i1025.NetworkService>(
       () => _i1025.NetworkService(gh<_i895.Connectivity>()),
       dispose: (i) => i.dispose(),
@@ -95,17 +99,18 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i967.ThemeCubit>(
       () => _i967.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i823.TokenInterceptor>(
+      () => _i823.TokenInterceptor(
+        gh<_i666.SecureStorageService>(),
+        gh<_i860.ErrorEventService>(),
+        gh<_i361.Dio>(instanceName: 'bare'),
+      ),
+    );
     gh.lazySingleton<_i538.ErrorCubit>(
       () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
     );
     gh.lazySingleton<_i164.AuthInterceptor>(
       () => _i164.AuthInterceptor(gh<_i666.SecureStorageService>()),
-    );
-    gh.lazySingleton<_i823.TokenInterceptor>(
-      () => _i823.TokenInterceptor(
-        gh<_i666.SecureStorageService>(),
-        gh<_i860.ErrorEventService>(),
-      ),
     );
     gh.lazySingleton<_i667.DioClient>(
       () => registerModule.dioClient(

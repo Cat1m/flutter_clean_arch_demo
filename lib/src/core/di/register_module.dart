@@ -78,6 +78,15 @@ abstract class RegisterModule {
     );
   }
 
+  /// Dio không interceptor cho TokenInterceptor (refresh + retry).
+  /// Certificate cấu hình giống Dio chính; pinning CA thì thêm ở cả hai chỗ.
+  @Named('bare')
+  @lazySingleton
+  Dio bareDio() => DioClient.bare(
+    baseUrl: EnvConfig.baseUrl,
+    allowBadCertificate: EnvConfig.allowBadCertificate,
+  );
+
   // b. Cung cấp Dio instance từ DioClient
   @lazySingleton
   Dio dio(DioClient client) => client.dio;
