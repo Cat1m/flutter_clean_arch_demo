@@ -5,6 +5,8 @@ import 'package:reqres_in/src/core/auth/interceptors/token_interceptor.dart';
 import 'package:reqres_in/src/core/auth/token_refresher.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
+import 'package:reqres_in/src/core/error/error_severity.dart';
+import 'package:reqres_in/src/core/network/error_interceptor.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
 import '../../../helpers/fake_server.dart';
@@ -45,14 +47,20 @@ void main() {
   late FakeServer server;
   late TokenInterceptor interceptor;
   late String? storedAccessToken;
+  late String? storedRefreshToken;
+  late DateTime now;
 
   setUp(() {
     storage = _MockStorage();
     storedAccessToken = 'access-1';
+    storedRefreshToken = 'refresh-1';
+    now = DateTime(2026, 12, 5, 22);
     when(
       () => storage.getUserToken(),
     ).thenAnswer((_) async => storedAccessToken);
-    when(() => storage.getRefreshToken()).thenAnswer((_) async => 'refresh-1');
+    when(
+      () => storage.getRefreshToken(),
+    ).thenAnswer((_) async => storedRefreshToken);
     when(() => storage.saveUserToken(any())).thenAnswer((inv) async {
       storedAccessToken = inv.positionalArguments.single as String;
     });
@@ -66,7 +74,13 @@ void main() {
     server = FakeServer();
     final bareDio = Dio(BaseOptions(baseUrl: 'https://api.test'))
       ..httpClientAdapter = server;
-    interceptor = TokenInterceptor(storage, errorBus, refresher, bareDio);
+    interceptor = TokenInterceptor.withClock(
+      storage,
+      errorBus,
+      refresher,
+      bareDio,
+      clock: () => now,
+    );
   });
 
   tearDown(() => errorBus.dispose());
@@ -159,6 +173,166 @@ void main() {
     expect(handler.passedOn?.type, DioExceptionType.connectionError);
     expect(handler.passedOn?.requestOptions.path, '/auth/me');
     expect(events, isEmpty, reason: 'mất mạng không phải hết phiên');
+  });
+
+  test(
+    'repeated connection errors never expire the session or block refresh',
+    () async {
+      refresher.answer = () async => RefreshUnavailable(
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: '/auth/refresh'),
+          reason: 'network unreachable',
+        ),
+      );
+
+      for (var i = 0; i < TokenInterceptor.maxServerFailures; i++) {
+        await handle401();
+      }
+
+      expect(refresher.calls, TokenInterceptor.maxServerFailures);
+      expect(events, isEmpty);
+    },
+  );
+
+  group('refresh failing with a server error', () {
+    /// Refresh gặp 500 (server có trả lời) — lỗi ta thấy với DummyJSON.
+    void answerServerError() {
+      final options = RequestOptions(path: '/auth/refresh');
+      refresher.answer = () async => RefreshUnavailable(
+        DioException.badResponse(
+          statusCode: 500,
+          requestOptions: options,
+          response: Response(requestOptions: options, statusCode: 500),
+        ),
+      );
+    }
+
+    /// Lần thử sau, khi cooldown đã qua.
+    void afterCooldown() =>
+        now = now.add(TokenInterceptor.serverFailureCooldown * 1.1);
+
+    test('keeps the session the first time', () async {
+      answerServerError();
+
+      final handler = await handle401();
+
+      expect(handler.passedOn?.response?.statusCode, 500);
+      expect(handler.passedOn?.requestOptions.path, '/auth/me');
+      expect(events, isEmpty, reason: '1 lần 500 có thể chỉ là chập chờn');
+    });
+
+    test('queued 401s inside the cooldown do not call refresh again', () async {
+      answerServerError();
+
+      await handle401();
+      final second = await handle401();
+
+      expect(refresher.calls, 1);
+      // Chuyển lỗi refresh (500), không phải 401: ErrorInterceptor coi mọi 401
+      // là hết phiên, chuyển 401 đi là đăng xuất user sau 1 lần 500.
+      expect(second.passedOn?.response?.statusCode, 500);
+      expect(second.passedOn?.requestOptions.path, '/auth/me');
+      expect(events, isEmpty, reason: '1 đợt 401 không được tính nhiều lần');
+    });
+
+    test('refresh is tried again after the cooldown', () async {
+      answerServerError();
+
+      await handle401();
+      afterCooldown();
+      await handle401();
+
+      expect(refresher.calls, 2);
+    });
+
+    test('three server errors in a row expire the session', () async {
+      answerServerError();
+
+      for (var i = 0; i < TokenInterceptor.maxServerFailures; i++) {
+        await handle401();
+        afterCooldown();
+      }
+      final next = await handle401();
+
+      expect(events, hasLength(1));
+      expect(refresher.calls, TokenInterceptor.maxServerFailures);
+      expect(next.passedOn?.response?.statusCode, 401);
+    });
+
+    test('a successful refresh resets the server error count', () async {
+      server.reply('/auth/me', 200, {'id': 1});
+      answerServerError();
+      await handle401();
+      afterCooldown();
+      await handle401();
+      afterCooldown();
+
+      refresher.answer = () async =>
+          const RefreshSucceeded(accessToken: 'access-2');
+      await handle401();
+      // Token mới cũng hết hạn: 401 kế tiếp lại phải đi refresh.
+      storedAccessToken = 'access-1';
+
+      answerServerError();
+      for (var i = 0; i < TokenInterceptor.maxServerFailures - 1; i++) {
+        afterCooldown();
+        await handle401();
+      }
+
+      expect(events, isEmpty);
+    });
+
+    test(
+      'a burst of 401s with refresh 500 does not reach the error bus as fatal',
+      () async {
+        // Chạy cùng ErrorInterceptor (thứ tự như app): lỗi bị lọt khi chỉ test
+        // TokenInterceptor là 401 chuyển đi trong cooldown thành "hết phiên".
+        server.reply('/auth/me', 401, {'message': 'Token Expired!'});
+        server.reply('/quotes/random', 401, {'message': 'Token Expired!'});
+        answerServerError();
+        final fail = refresher.answer;
+        refresher.answer = () async {
+          // Request thứ hai kịp nhận 401 và xếp hàng sau lần refresh này.
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return fail();
+        };
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = server
+          ..interceptors.addAll([
+            interceptor,
+            ErrorInterceptor(errorEventService: errorBus),
+          ]);
+        final oldToken = Options(headers: {'Authorization': 'Bearer access-1'});
+
+        final results = await Future.wait(
+          [
+            dio.get<dynamic>('/auth/me', options: oldToken),
+            dio.get<dynamic>('/quotes/random', options: oldToken),
+          ].map((f) => f.then<Object?>((_) => null, onError: (Object e) => e)),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(results, everyElement(isA<DioException>()));
+        expect(refresher.calls, 1);
+        expect(events.where((e) => e.severity == ErrorSeverity.fatal), isEmpty);
+      },
+    );
+
+    test('a new refresh token starts a fresh count', () async {
+      answerServerError();
+      for (var i = 0; i < TokenInterceptor.maxServerFailures - 1; i++) {
+        await handle401();
+        afterCooldown();
+      }
+
+      storedRefreshToken = 'refresh-2'; // vd đăng nhập lại
+      await handle401();
+      final next = await handle401(); // cùng thời điểm: refresh-2 đang cooldown
+
+      expect(events, isEmpty);
+      expect(refresher.calls, TokenInterceptor.maxServerFailures);
+      expect(next.passedOn?.response?.statusCode, 500);
+    });
   });
 
   test('refresher throwing still completes the request', () async {
