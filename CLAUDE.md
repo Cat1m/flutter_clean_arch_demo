@@ -51,8 +51,8 @@ core module, kit and feature with its dependencies and verified toolchain; keep 
 
 Rules: cubits depend on repository interfaces (and core services), never on clients. Presentation never imports
 `data/datasources/` or `*_repository_impl.dart`. A feature never imports another feature's `data/` or `repository/`.
-Known exceptions: `home` composes other features' presentation; `core/storage` still uses auth's `LoginResponse`
-(tracked in `.agent_chien/GOAL.md`); `core/di/injection.config.dart` is generated and imports everything.
+Known exceptions: `home` composes other features' presentation and takes auth's `LoginResponse` from the router;
+`core/di/injection.config.dart` is generated and imports everything.
 
 ## Core Modules (`lib/src/core/`)
 
