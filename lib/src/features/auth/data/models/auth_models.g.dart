@@ -17,7 +17,7 @@ Map<String, dynamic> _$LoginRequestToJson(_LoginRequest instance) =>
     <String, dynamic>{
       'username': instance.username,
       'password': instance.password,
-      'expiresInMins': instance.expiresInMins,
+      'expiresInMins': ?instance.expiresInMins,
     };
 
 _LoginResponse _$LoginResponseFromJson(Map<String, dynamic> json) =>
@@ -75,7 +75,7 @@ _RefreshRequest _$RefreshRequestFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$RefreshRequestToJson(_RefreshRequest instance) =>
     <String, dynamic>{
       'refreshToken': instance.refreshToken,
-      'expiresInMins': instance.expiresInMins,
+      'expiresInMins': ?instance.expiresInMins,
     };
 
 _RefreshResponse _$RefreshResponseFromJson(Map<String, dynamic> json) =>
