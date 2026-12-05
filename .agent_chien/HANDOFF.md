@@ -1,38 +1,40 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-05 · branch: main · commit: ce280bc (merge PR #9)
+Ngày: 2026-12-05 · branch: main · commit: 4d63a5e (merge PR #12)
 
 ## Đã xong
-- Review + sửa `core/network` (và `core/auth` liên quan): 10 lỗi + 6 nit, qua PR #4–#9, CI xanh cả 3 job mỗi PR.
-  - #4 phục hồi khi offline (circuit breaker 5s, half-open), 403 ≠ hết phiên, refresh qua Dio `bare`.
-  - #5 snackbar lỗi login tự tắt. #6 `TokenRefresher` (core) + nhiều 401 chỉ refresh 1 lần.
-  - #7 `ConnectionFailure.kind` (timeout ≠ offline), `CancelledFailure`, lọc body lỗi HTML/dài.
-  - #8 retry chỉ method idempotent (`@retryable` cho POST), `Retry-After`, emit Error Bus 1 lần; cache best-effort, SWR theo TTL, xoá cache khi login/logout.
-  - #9 nit: `Envelope` đọc số chịu lỗi, bỏ `Failure.is*`/`copyWith` chung, log qua `AppLogger` (+ test chặn `dart:developer`),
-    `LoggerInterceptor` che password/token, race `checkConnectivity`, xoá `AuthType.apiKey`.
-- Test: 75 → 141 (`flutter test --dart-define=SKIP_INTEGRATION=true`). Helper `test/helpers/fake_server.dart` (Dio adapter giả).
+- Review + sửa `core/network` (và `core/auth` liên quan): 10 lỗi + 6 nit, PR #4–#9. Chi tiết từng PR: `gh pr view <số>`.
+- PR #11: `core/storage` hết phụ thuộc `LoginResponse`. `SecureStorageService.saveUserJson/getUserJson` lưu chuỗi;
+  `AuthRepositoryImpl` tự encode/decode, JSON hỏng → `AuthFailure('Dữ liệu người dùng không hợp lệ')` + xoá token.
+  Có characterization test cho `SecureStorageService` (mock plugin bằng `FlutterSecureStorage.setMockInitialValues`).
+- PR #12: `core/crypto` → `kits/rust_crypto`. Core định nghĩa `core/storage/cipher_service.dart`;
+  `RustCryptoService` đăng ký `@LazySingleton(as: CipherService)`. README kit có mẫu `PlainCipherService` cho app không dùng Rust.
+- Allowlist `check_layers` còn 2 ngoại lệ, cả hai của `home`. Test: 75 → 146.
+- Emulator 2026-12-05: cài đè bản mới lên app đang đăng nhập (ghi nhớ) vẫn vào thẳng Home; ví PIN đặt/sai/đúng OK;
+  integration test `crypto_test`, `pin_lock_test` xanh.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
-- Benchmark fib(32) emulator 2026-12-05: debug Dart 90 ms / Rust 96 ms; release Dart 26–30 ms / Rust 8–11 ms.
 
 ## Đang dở
 - `CLAUDE.md` có 2 dòng chưa commit (lệnh `git grep` liệt kê endpoint). User nói "để sau" — đừng commit khi chưa hỏi.
+  Commit sửa `CLAUDE.md` thì chỉ stage đoạn cần sửa (`git hash-object -w` + `git update-index --cacheinfo`).
 
-## Bước tiếp
-- Chưa verify trên thiết bị: kịch bản timeout (emulator không làm chậm mạng được) và refresh token thật
-  (token DummyJSON sống 60 phút; đổi `expiresInMins` nhỏ khi login để thử).
-- Retry và cache có test nhưng chưa feature nào dùng (CATALOG ghi rõ).
-- Nợ trong GOAL.md: `core/storage` bỏ `LoginResponse`; tách `core/crypto` thành kit (cần `CipherService`).
+## Bước tiếp (việc còn mở trong GOAL.md)
+- Tách `LoginResponse` thành `User` + token (đụng router, splash, home; gỡ được thêm ngoại lệ `home → auth/data/models`).
+- Verify trên thiết bị: timeout và refresh token thật (`expiresInMins` nhỏ khi login để token hết hạn sớm).
 - AGP 8.11.1 / Kotlin 2.2.20 sắp hết hỗ trợ (đề nghị AGP ≥ 9.0.1, Kotlin ≥ 2.3.20); AGP 9 migrate tay, làm riêng.
+- Play Integrity thật qua Play Console.
 
 ## Đã thử mà không được
-- Test Play Integrity bằng APK sideload (`adb install`): App Check trả 403. Phải cài qua kênh Play. (từ commit ff1da98)
+- Play Integrity bằng APK sideload (`adb install`): App Check trả 403. Phải cài qua kênh Play. (từ commit ff1da98)
 - Hook gọi bằng `dart run` tốn ~2.2s/lần → dùng `dart <file>` (~1.4s).
 - CI: kiểm generated bằng `git status` toàn repo fail (GeneratedPluginRegistrant macos) → chỉ kiểm `lib/`;
   `rust_builder/` exclude khỏi analyze.
 - Emulator kẹt `offline` khi nạp snapshot → `-no-snapshot-load`; spam `dsound` → `-no-audio`.
-- Giả lập mất mạng: `adb emu network delay/speed` không có tác dụng → Private DNS `dns.invalid`
-  (`settings put global private_dns_mode hostname` + `private_dns_specifier dns.invalid`), xong `settings delete` để trả lại.
-- `dart format lib/src/core test/core` kéo theo file không liên quan vào commit → chỉ format file vừa sửa.
-- `gh pr merge --delete-branch` không về được main khi `CLAUDE.md` đang sửa → `git stash push CLAUDE.md` trước, `stash pop` sau.
-- `dev.log`/`AppLogger` không hiện ở stdout của `flutter run` → xem bằng DevTools Logging, hoặc test với sink giả.
-- Widget test có spinner: `pumpAndSettle` timeout, `pump(1s)` một lần không chạy animation → lặp `pump(100ms)`.
+- Giả lập mất mạng: `adb emu network delay/speed` không có tác dụng → Private DNS `dns.invalid`, xong `settings delete`.
+- `dart format` cả thư mục kéo theo file không liên quan → chỉ format file vừa sửa.
+- `gh pr merge --delete-branch` / `git checkout main` lỗi khi `CLAUDE.md` đang sửa → `git stash push CLAUDE.md` trước, `stash pop` sau.
+- `dev.log`/`AppLogger` không hiện ở stdout của `flutter run` → DevTools Logging, hoặc test với sink giả.
+- Widget test có spinner: `pumpAndSettle` timeout → lặp `pump(100ms)`.
+- Đổi path import bằng `sed` làm sai thứ tự import (`directives_ordering`); `flutter analyze | tail` vẫn trả 0
+  nên không chặn được lệnh sau → chạy analyze riêng, đọc dòng "No issues found!" trước khi push.
+- Kiểm "cài đè" trên emulator: build APK từ `main` (`--target-platform android-x64`), login, rồi `adb install -r` bản mới.

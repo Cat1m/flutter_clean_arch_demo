@@ -19,6 +19,8 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [x] Review + sửa `core/network`: 10 lỗi + 6 nit. (PR #4–#9, merge commit cuối ce280bc, 2026-12-05)
 - [ ] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
 - [ ] Tách `LoginResponse` thành `User` + token: blob user đang lưu kèm accessToken/refreshToken, cũ đi sau khi refresh (chưa ai đọc, nhưng là bẫy). Đụng router, splash, home.
+- [ ] Nâng AGP ≥ 9.0.1 / Kotlin ≥ 2.3.20 (cảnh báo khi `flutter run`); AGP 9 migrate tay, làm riêng có CI kiểm build.
 - Ghi chú: test badssl.com không gắn tag mà dùng cơ chế có sẵn `--dart-define=SKIP_INTEGRATION=true` (CI dùng cách này).
 - Ghi chú: Phase 0 + 1 đã merge vào main qua PR #1 (merge commit ec696e8, 2026-12-04), CI xanh cả 3 job.
 - Ghi chú: path `lib/src/core/ai/` ở các dòng cũ nay là `lib/src/kits/ai_translation/`.
+- Ghi chú: storage bỏ `LoginResponse` qua PR #11 (adddb65), crypto thành kit `kits/rust_crypto` qua PR #12 (4d63a5e), 2026-12-05.
