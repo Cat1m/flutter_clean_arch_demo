@@ -28,7 +28,10 @@ Mã hoá native bằng Rust qua `flutter_rust_bridge`:
 5. DI: `RustCryptoService` được đánh `@LazySingleton(as: CipherService)`, `PinLockService` là `@lazySingleton`.
    App dùng injectable chỉ cần chạy `build_runner`.
 6. Phụ thuộc vào `core/`: `core/storage/cipher_service.dart` (interface) và `core/logging/app_logger.dart`.
-7. Kiểm tra: `flutter test integration_test/crypto_test.dart -d <device>` và `pin_lock_test.dart` (từng file một).
+7. Kiểm tra:
+   - Unit test (không cần thiết bị, chạy trên CI): chép `test/kits/rust_crypto/` và `test/helpers/fake_rust_lib_api.dart`.
+     Rust được thay bằng bản giả qua `RustLib.initMock`, nên chỉ kiểm logic phía Dart (khoá master, PIN sai, reset).
+   - Rust thật: `flutter test integration_test/crypto_test.dart -d <device>` và `pin_lock_test.dart` (từng file một).
 
 ### App không dùng Rust
 
