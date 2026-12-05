@@ -16,7 +16,7 @@ import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart'
 class SplashPage extends StatelessWidget {
   const SplashPage({required this.authenticatedBuilder, super.key});
 
-  final Widget Function(LoginResponse user) authenticatedBuilder;
+  final Widget Function(AuthUser user) authenticatedBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +24,7 @@ class SplashPage extends StatelessWidget {
       builder: (context, state) {
         // 2. NẾU THÀNH CÔNG: render màn hình chính do router truyền vào
         if (state is AuthSuccess) {
-          return authenticatedBuilder(state.loginResponse);
+          return authenticatedBuilder(state.user);
         }
 
         // 3. MẶC ĐỊNH: HIỂN THỊ UI SPLASH SCREEN MỚI

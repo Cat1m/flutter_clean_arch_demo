@@ -14,7 +14,7 @@ class MockLoginCubit extends MockCubit<AuthState> implements LoginCubit {}
 void main() {
   late MockLoginCubit cubit;
 
-  const user = LoginResponse(
+  const user = AuthUser(
     id: 1,
     username: 'emilys',
     email: 'emily@example.com',
@@ -22,8 +22,6 @@ void main() {
     lastName: 'Johnson',
     gender: 'female',
     image: 'https://example.com/a.png',
-    accessToken: 'access',
-    refreshToken: 'refresh',
   );
 
   setUp(() => cubit = MockLoginCubit());

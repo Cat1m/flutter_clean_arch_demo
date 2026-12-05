@@ -37,7 +37,7 @@ Layout chuẩn: `data/{datasources,models}` · `repository/` (interface + impl) 
 
 | Feature | Route | Minh hoạ | Test |
 |---|---|---|---|
-| `auth` | `/`, `/login`, `/session-expired` | Login, remember me, kiểm tra phiên, hết phiên qua Error Bus | cubit, repository, splash |
+| `auth` | `/`, `/login`, `/session-expired` | Login, remember me, kiểm tra phiên, hết phiên qua Error Bus. Tách DTO `LoginResponse` thành `AuthUser` (không token, lưu và đưa lên UI) + token ở key riêng | cubit, repository, splash |
 | `user` | `/profile` | Gọi API có token, ô ví khoá bằng PIN (Rust Argon2) | cubit, repository |
 | `quote` | (trong home) | **Feature mẫu**: client riêng → repository → cubit, dịch bằng kit AI | cubit, repository |
 | `home` | `/` khi đã đăng nhập | Dashboard ghép các feature khác | widget |

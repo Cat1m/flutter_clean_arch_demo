@@ -76,15 +76,29 @@ void main() {
 
         final result = await repository.login('emilys', 'pw', true);
 
-        expect(result, const Right<Failure, LoginResponse>(response));
+        expect(result, Right<Failure, AuthUser>(response.user));
         verify(() => storage.saveUserToken('access')).called(1);
         verify(() => storage.saveRefreshToken('refresh')).called(1);
         verify(
-          () => storage.saveUserJson(jsonEncode(response.toJson())),
+          () => storage.saveUserJson(jsonEncode(response.user.toJson())),
         ).called(1);
         verify(() => settings.saveRememberMe(true)).called(1);
       },
     );
+
+    test('stored user data does not contain tokens', () async {
+      when(() => api.login(any())).thenAnswer((_) async => response);
+
+      await repository.login('emilys', 'pw', true);
+
+      final saved =
+          verify(() => storage.saveUserJson(captureAny())).captured.single
+              as String;
+      // Token đã có key riêng; blob user giữ thêm bản sao sẽ cũ đi sau refresh.
+      expect(saved, isNot(contains('access')));
+      expect(saved, isNot(contains('refresh')));
+      expect(saved, contains('emilys'));
+    });
 
     test('rememberMe = false → xoá token cũ, chỉ lưu access token', () async {
       when(() => api.login(any())).thenAnswer((_) async => response);
@@ -108,7 +122,7 @@ void main() {
 
         expect(
           result,
-          const Left<Failure, LoginResponse>(AuthFailure.invalidCredentials),
+          const Left<Failure, AuthUser>(AuthFailure.invalidCredentials),
         );
       },
     );
@@ -129,11 +143,30 @@ void main() {
       when(() => api.verifyToken()).thenAnswer((_) async {});
       when(
         () => storage.getUserJson(),
+      ).thenAnswer((_) async => jsonEncode(response.user.toJson()));
+
+      final result = await repository.checkAuthStatus();
+
+      expect(result, Right<Failure, AuthUser>(response.user));
+      verifyNever(() => storage.saveUserJson(any()));
+    });
+
+    test('legacy user data with tokens is rewritten without tokens', () async {
+      when(() => settings.getRememberMe()).thenReturn(true);
+      when(() => api.verifyToken()).thenAnswer((_) async {});
+      // Blob do bản cũ lưu: JSON của LoginResponse, có cả 2 token.
+      when(
+        () => storage.getUserJson(),
       ).thenAnswer((_) async => jsonEncode(response.toJson()));
 
       final result = await repository.checkAuthStatus();
 
-      expect(result, const Right<Failure, LoginResponse>(response));
+      expect(result.isRight(), isTrue, reason: 'blob cũ vẫn đọc được');
+      final rewritten =
+          verify(() => storage.saveUserJson(captureAny())).captured.single
+              as String;
+      expect(rewritten, isNot(contains('access')));
+      expect(rewritten, contains('emilys'));
     });
 
     test('invalid stored user JSON logs out as invalid user data', () async {
@@ -146,7 +179,7 @@ void main() {
 
       expect(
         result,
-        const Left<Failure, LoginResponse>(
+        const Left<Failure, AuthUser>(
           AuthFailure('Dữ liệu người dùng không hợp lệ'),
         ),
       );
@@ -161,10 +194,7 @@ void main() {
 
       final result = await repository.checkAuthStatus();
 
-      expect(
-        result,
-        const Left<Failure, LoginResponse>(AuthFailure.unauthorized),
-      );
+      expect(result, const Left<Failure, AuthUser>(AuthFailure.unauthorized));
       verify(() => storage.clearAllTokens()).called(1);
     });
 
@@ -178,7 +208,7 @@ void main() {
 
       expect(
         result,
-        const Left<Failure, LoginResponse>(ConnectionFailure.noInternet),
+        const Left<Failure, AuthUser>(ConnectionFailure.noInternet),
       );
       verifyNever(() => storage.clearAllTokens());
     });

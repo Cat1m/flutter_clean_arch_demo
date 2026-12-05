@@ -17,7 +17,7 @@ void main() {
   late MockAuthRepository repository;
   late ErrorEventService errorEventService;
 
-  const loginResponse = LoginResponse(
+  const user = AuthUser(
     id: 1,
     username: 'emilys',
     email: 'emily@x.com',
@@ -25,8 +25,6 @@ void main() {
     lastName: 'Johnson',
     gender: 'female',
     image: 'https://x/img.png',
-    accessToken: 'access-token',
-    refreshToken: 'refresh-token',
   );
 
   setUp(() {
@@ -44,11 +42,11 @@ void main() {
       build: () {
         when(
           () => repository.login('emilys', 'emilyspass', false),
-        ).thenAnswer((_) async => const Right(loginResponse));
+        ).thenAnswer((_) async => const Right(user));
         return LoginCubit(repository, errorEventService);
       },
       act: (cubit) => cubit.login('emilys', 'emilyspass', false),
-      expect: () => [isA<AuthLoading>(), const AuthSuccess(loginResponse)],
+      expect: () => [isA<AuthLoading>(), const AuthSuccess(user)],
     );
 
     blocTest<LoginCubit, AuthState>(

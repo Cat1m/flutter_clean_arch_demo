@@ -11,7 +11,6 @@ import 'package:reqres_in/src/core/error/debug_error_bus_page.dart';
 import 'package:reqres_in/src/core/navigation/custom_dialog_page.dart';
 import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/navigation/stream_listenable.dart';
-import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 import 'package:reqres_in/src/features/auth/presentation/cubit/auth_state.dart';
 import 'package:reqres_in/src/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:reqres_in/src/features/auth/presentation/pages/login_page.dart';
@@ -42,7 +41,10 @@ abstract class RouterModule {
         GoRoute(
           path: '/',
           builder: (context, state) => SplashPage(
-            authenticatedBuilder: (user) => HomePage(userData: user),
+            authenticatedBuilder: (user) => HomePage(
+              displayName: '${user.firstName} ${user.lastName}',
+              avatarUrl: user.image,
+            ),
           ),
         ),
         GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
@@ -53,14 +55,6 @@ abstract class RouterModule {
         GoRoute(
           path: '/profile',
           builder: (context, state) => const UserPage(),
-        ),
-        GoRoute(
-          path: '/home',
-          builder: (context, state) {
-            // Ví dụ nhận data khi chuyển trang
-            final userData = state.extra as LoginResponse;
-            return HomePage(userData: userData);
-          },
         ),
         GoRoute(
           path: '/pdf-test',

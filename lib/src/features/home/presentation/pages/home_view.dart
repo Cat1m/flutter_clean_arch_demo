@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:reqres_in/src/core/ui/theme/theme_cubit.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
-import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 import 'package:reqres_in/src/features/quote/presentation/widgets/random_quote_widget.dart';
 
 class _FeatureItem {
@@ -27,9 +26,14 @@ class _FeatureItem {
 /// dẫn thẳng vào từng kỹ thuật đang được demo (Rust FFI, PDF, bảo mật...),
 /// thay vì giấu chúng sau các icon không nhãn trên AppBar.
 class HomeView extends StatelessWidget {
-  final LoginResponse userData;
+  final String displayName;
+  final String avatarUrl;
 
-  const HomeView({super.key, required this.userData});
+  const HomeView({
+    super.key,
+    required this.displayName,
+    required this.avatarUrl,
+  });
 
   static final List<_FeatureItem> _features = [
     _FeatureItem(
@@ -37,21 +41,24 @@ class HomeView extends StatelessWidget {
       title: 'Hồ sơ chi tiết',
       description: 'Thông tin cá nhân, ví crypto khoá bằng PIN',
       badges: const ['Cubit', 'Either/Failure', 'Argon2'],
-      buildOnTap: (context) => () => context.push('/profile'),
+      buildOnTap: (context) =>
+          () => context.push('/profile'),
     ),
     _FeatureItem(
       icon: Icons.picture_as_pdf_outlined,
       title: 'Xuất PDF',
       description: 'Tạo CV PDF và xem trước bằng Syncfusion',
       badges: const ['pdf', 'Syncfusion'],
-      buildOnTap: (context) => () => context.push('/pdf-test'),
+      buildOnTap: (context) =>
+          () => context.push('/pdf-test'),
     ),
     _FeatureItem(
       icon: Icons.speed,
       title: 'Benchmark Dart vs Rust',
       description: 'So sánh hiệu năng tính Fibonacci: Dart vs Rust FFI',
       badges: const ['flutter_rust_bridge'],
-      buildOnTap: (context) => () => context.push('/rust-benchmark'),
+      buildOnTap: (context) =>
+          () => context.push('/rust-benchmark'),
     ),
   ];
 
@@ -110,11 +117,9 @@ class HomeView extends StatelessWidget {
         CircleAvatar(
           radius: 18,
           backgroundColor: context.colors.surface,
-          backgroundImage: NetworkImage(userData.image),
+          backgroundImage: NetworkImage(avatarUrl),
           onBackgroundImageError: (_, _) {},
-          child: userData.image.isEmpty
-              ? const Icon(Icons.person, size: 18)
-              : null,
+          child: avatarUrl.isEmpty ? const Icon(Icons.person, size: 18) : null,
         ),
         const SizedBox(width: AppDimens.s8),
         Flexible(
@@ -129,7 +134,7 @@ class HomeView extends StatelessWidget {
                 ),
               ),
               Text(
-                '${userData.firstName} ${userData.lastName}',
+                displayName,
                 style: context.text.h3.copyWith(fontSize: 16),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -151,8 +156,7 @@ class HomeView extends StatelessWidget {
         mainAxisSpacing: AppDimens.s12,
         childAspectRatio: 0.85,
       ),
-      itemBuilder: (context, index) =>
-          _FeatureCard(feature: _features[index]),
+      itemBuilder: (context, index) => _FeatureCard(feature: _features[index]),
     );
   }
 }
@@ -169,7 +173,11 @@ class _FeatureCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(feature.icon, size: AppDimens.icL, color: context.colors.primary),
+          Icon(
+            feature.icon,
+            size: AppDimens.icL,
+            color: context.colors.primary,
+          ),
           const SizedBox(height: AppDimens.s12),
           Text(feature.title, style: context.text.h3.copyWith(fontSize: 16)),
           const SizedBox(height: AppDimens.s4),
