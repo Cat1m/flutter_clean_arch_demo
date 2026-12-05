@@ -16,11 +16,4 @@ const layerAllowlist = <AllowedImport>[
     to: 'features/auth/data/models/',
     reason: 'HomePage nhận LoginResponse của user đã đăng nhập từ router',
   ),
-  AllowedImport(
-    from: 'core/storage/',
-    to: 'features/auth/data/models/',
-    reason:
-        'nợ kỹ thuật: SecureStorageService lưu nguyên LoginResponse; '
-        'sẽ đổi sang primitive (xem .agent_chien/GOAL.md)',
-  ),
 ];
