@@ -11,9 +11,4 @@ const layerAllowlist = <AllowedImport>[
     to: 'features/quote/presentation/',
     reason: 'home là dashboard ghép widget/cubit của các feature khác',
   ),
-  AllowedImport(
-    from: 'features/home/',
-    to: 'features/auth/data/models/',
-    reason: 'HomePage nhận LoginResponse của user đã đăng nhập từ router',
-  ),
 ];
