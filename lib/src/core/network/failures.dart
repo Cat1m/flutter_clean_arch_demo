@@ -148,6 +148,23 @@ class CertificateFailure extends Failure {
   static const untrusted = CertificateFailure('Untrusted Certificate');
 }
 
+/// Request bị huỷ chủ động (`CancelToken.cancel()`, vd user rời màn hình).
+///
+/// Không phải lỗi để báo cho user: không emit lên Error Bus, cubit nên bỏ qua
+/// thay vì emit state lỗi.
+class CancelledFailure extends Failure {
+  const CancelledFailure([super.message = 'Request Cancelled']);
+
+  @override
+  CancelledFailure copyWith({
+    String? message,
+    int? statusCode, // Ignored — request chưa có response
+    String? errorCode, // Ignored
+  }) {
+    return CancelledFailure(message ?? this.message);
+  }
+}
+
 // 6. Lỗi không xác định
 class UnknownFailure extends Failure {
   final Object? errorObject; // Lưu lại object lỗi gốc để debug nếu cần

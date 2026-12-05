@@ -49,6 +49,7 @@ extension FailureExtension on Failure {
       CacheFailure(message: final msg) => 'Lỗi đọc dữ liệu cục bộ: $msg',
 
       // Unknown Failures
+      CancelledFailure() => 'Yêu cầu đã bị huỷ.',
       UnknownFailure() => 'Có lỗi không xác định xảy ra. Vui lòng thử lại.',
     };
   }
@@ -64,6 +65,7 @@ extension FailureExtension on Failure {
       ServerFailure(statusCode: 500) => 'Lỗi máy chủ',
       ServerFailure() => 'Lỗi từ máy chủ',
       CacheFailure() => 'Lỗi dữ liệu cục bộ',
+      CancelledFailure() => 'Đã huỷ',
       UnknownFailure() => 'Có lỗi xảy ra',
     };
   }
@@ -76,6 +78,7 @@ extension FailureExtension on Failure {
       AuthFailure() => 'Lỗi xác thực',
       ServerFailure() => 'Lỗi máy chủ',
       CacheFailure() => 'Lỗi dữ liệu',
+      CancelledFailure() => 'Đã huỷ',
       UnknownFailure() => 'Lỗi',
     };
   }
@@ -117,6 +120,7 @@ extension FailureExtension on Failure {
       AuthFailure() => '🔐',
       ServerFailure() => '⚠️',
       CacheFailure() => '💾',
+      CancelledFailure() => '⏹️',
       UnknownFailure() => '❌',
     };
   }

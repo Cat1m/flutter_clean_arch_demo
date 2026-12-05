@@ -239,6 +239,29 @@ void main() {
         ),
       );
     });
+
+    test(
+      'cancelled request maps to CancelledFailure and is not emitted',
+      () async {
+        ErrorEvent? captured;
+        errorEventService.errorStream.listen((e) => captured = e);
+
+        final failure = mapped(
+          DioException(
+            requestOptions: options(),
+            type: DioExceptionType.cancel,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(failure, isA<CancelledFailure>());
+        expect(
+          captured,
+          isNull,
+          reason: 'huỷ request không phải lỗi để báo user',
+        );
+      },
+    );
   });
 }
 

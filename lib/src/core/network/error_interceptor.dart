@@ -71,7 +71,7 @@ class ErrorInterceptor extends Interceptor {
 
       DioExceptionType.badResponse => _handleBadResponse(err.response),
 
-      DioExceptionType.cancel => const UnknownFailure('Request Cancelled'),
+      DioExceptionType.cancel => const CancelledFailure(),
 
       DioExceptionType.badCertificate => const CertificateFailure(
         'Bad Certificate',

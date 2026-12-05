@@ -32,4 +32,10 @@ void main() {
       'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
     );
   });
+
+  test('cancelled request has a quiet message', () {
+    expect(const CancelledFailure().toDisplayMessage(), 'Yêu cầu đã bị huỷ.');
+    expect(const CancelledFailure().shouldShowDialog, isFalse);
+    expect(const CancelledFailure().shouldRetry, isFalse);
+  });
 }
