@@ -13,7 +13,9 @@ abstract class LoginRequest with _$LoginRequest {
   const factory LoginRequest({
     required String username, // <-- Đã đổi từ email
     required String password,
-    int? expiresInMins, // (Tùy chọn)
+
+    /// (Tùy chọn) Không set thì bỏ hẳn key: DummyJSON coi `null` là giá trị sai.
+    @JsonKey(includeIfNull: false) int? expiresInMins,
   }) = _LoginRequest;
 
   factory LoginRequest.fromJson(Map<String, dynamic> json) =>
@@ -82,8 +84,9 @@ abstract class RefreshRequest with _$RefreshRequest {
     /// Refresh token bạn đã lưu từ lúc đăng nhập
     required String refreshToken,
 
-    /// (Tùy chọn) Thời gian hết hạn cho accessToken MỚI (tính bằng phút)
-    int? expiresInMins,
+    /// (Tùy chọn) Thời gian hết hạn cho accessToken MỚI (tính bằng phút).
+    /// Không set thì bỏ hẳn key: gửi `null` thì `/auth/refresh` trả 500.
+    @JsonKey(includeIfNull: false) int? expiresInMins,
   }) = _RefreshRequest;
 
   factory RefreshRequest.fromJson(Map<String, dynamic> json) =>
