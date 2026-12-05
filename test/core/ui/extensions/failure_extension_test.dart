@@ -38,4 +38,13 @@ void main() {
     expect(const CancelledFailure().shouldShowDialog, isFalse);
     expect(const CancelledFailure().shouldRetry, isFalse);
   });
+
+  test('unmapped 5xx shows a generic server message', () {
+    const failure = ServerFailure('Server Error (504)', statusCode: 504);
+
+    expect(
+      failure.toDisplayMessage(),
+      'Lỗi máy chủ (504). Vui lòng thử lại sau.',
+    );
+  });
 }

@@ -39,6 +39,9 @@ extension FailureExtension on Failure {
       ServerFailure(statusCode: 502) =>
         'Máy chủ đang bảo trì. Vui lòng thử lại sau.',
       ServerFailure(statusCode: 503) => 'Dịch vụ tạm thời không khả dụng.',
+      // 5xx chưa có câu riêng (504, 520...): message chỉ là "Server Error (504)".
+      ServerFailure(statusCode: final code?) when code >= 500 =>
+        'Lỗi máy chủ ($code). Vui lòng thử lại sau.',
       ServerFailure(message: final msg) => msg,
 
       // Certificate Failures

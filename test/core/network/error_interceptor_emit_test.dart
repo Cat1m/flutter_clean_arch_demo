@@ -262,6 +262,57 @@ void main() {
         );
       },
     );
+
+    /// Response lỗi [status] với [body] và Content-Type [contentType].
+    DioException badResponse(int status, Object body, String contentType) =>
+        DioException(
+          requestOptions: options(),
+          response: Response(
+            requestOptions: options(),
+            statusCode: status,
+            data: body,
+            headers: Headers.fromMap({
+              Headers.contentTypeHeader: [contentType],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+
+    test('HTML error page is not used as the message', () {
+      final failure = mapped(
+        badResponse(
+          504,
+          '<html><body><h1>504 Gateway Time-out</h1></body></html>',
+          'text/html',
+        ),
+      );
+
+      expect(failure.message, 'Server Error (504)');
+    });
+
+    test('short plain-text body is used as the message', () {
+      final failure = mapped(
+        badResponse(502, 'Upstream is down', 'text/plain'),
+      );
+
+      expect(failure.message, 'Upstream is down');
+    });
+
+    test('long plain-text body is not used as the message', () {
+      final failure = mapped(badResponse(500, 'x' * 201, 'text/plain'));
+
+      expect(failure.message, 'Server Error (500)');
+    });
+
+    test('list message is joined', () {
+      final failure = mapped(
+        badResponse(422, {
+          'message': ['email sai', 'password ngắn'],
+        }, 'application/json'),
+      );
+
+      expect(failure.message, 'email sai, password ngắn');
+    });
   });
 }
 
