@@ -24,3 +24,4 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - Ghi chú: Phase 0 + 1 đã merge vào main qua PR #1 (merge commit ec696e8, 2026-12-04), CI xanh cả 3 job.
 - Ghi chú: path `lib/src/core/ai/` ở các dòng cũ nay là `lib/src/kits/ai_translation/`.
 - Ghi chú: storage bỏ `LoginResponse` qua PR #11 (adddb65), crypto thành kit `kits/rust_crypto` qua PR #12 (4d63a5e), 2026-12-05.
+- Ghi chú: `LoginResponse` → `AuthUser` (không token) + token qua PR #14 (240ee7b), 2026-12-05; tên thực tế là `AuthUser` vì feature user đã có class `User`.
