@@ -22,7 +22,9 @@ class ErrorInterceptor extends Interceptor {
   ErrorInterceptor({
     NetworkService? networkService,
     ErrorEventService? errorEventService,
-    this.authFailureStatusCodes = const [401, 403],
+    // Chỉ 401 (phiên hết hạn) là AuthFailure fatal. 403 là thiếu quyền với
+    // một tài nguyên, phiên vẫn hợp lệ → ServerFailure để cubit tự xử lý.
+    this.authFailureStatusCodes = const [401],
     this.messageKeys = const ['message', 'error', 'description', 'detail'],
     this.errorCodeKeys = const ['code', 'error_code', 'errorCode'],
   }) : _networkService = networkService,

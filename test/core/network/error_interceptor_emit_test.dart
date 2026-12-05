@@ -108,13 +108,37 @@ void main() {
 
       interceptor.onError(err, handler);
 
-      final event = await completer.future.timeout(
-        const Duration(seconds: 1),
-      );
+      final event = await completer.future.timeout(const Duration(seconds: 1));
 
       expect(event.failure, isA<AuthFailure>());
       expect(event.severity, ErrorSeverity.fatal);
     });
+
+    test(
+      '403 maps to ServerFailure and is not emitted to the error bus',
+      () async {
+        ErrorEvent? captured;
+        errorEventService.errorStream.listen((e) => captured = e);
+
+        final handler = _MockErrorHandler();
+        final err = DioException(
+          requestOptions: options(),
+          response: Response(requestOptions: options(), statusCode: 403),
+          type: DioExceptionType.badResponse,
+        );
+
+        interceptor.onError(err, handler);
+        await Future<void>.delayed(Duration.zero);
+
+        // 403 = thiếu quyền với một tài nguyên, phiên vẫn hợp lệ:
+        // không được đá user ra login.
+        expect(
+          handler.rejectedError?.error,
+          isA<ServerFailure>().having((f) => f.statusCode, 'statusCode', 403),
+        );
+        expect(captured, isNull);
+      },
+    );
 
     test('ConnectionFailure → emit warning lên Error Bus', () async {
       final completer = Completer<ErrorEvent>();
@@ -128,9 +152,7 @@ void main() {
 
       interceptor.onError(err, handler);
 
-      final event = await completer.future.timeout(
-        const Duration(seconds: 1),
-      );
+      final event = await completer.future.timeout(const Duration(seconds: 1));
 
       expect(event.failure, isA<ConnectionFailure>());
       expect(event.severity, ErrorSeverity.warning);
