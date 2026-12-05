@@ -60,9 +60,11 @@ abstract class RefreshRequest with _$RefreshRequest {
 
 @freezed
 abstract class RefreshResponse with _$RefreshResponse {
+  /// Cả hai nullable: thiếu accessToken là lỗi hợp đồng (xử lý ở
+  /// AuthTokenRefresher), thiếu refreshToken là server không xoay vòng token.
   const factory RefreshResponse({
-    required String accessToken,
-    required String refreshToken,
+    String? accessToken,
+    String? refreshToken,
   }) = _RefreshResponse;
 
   factory RefreshResponse.fromJson(Map<String, dynamic> json) =>

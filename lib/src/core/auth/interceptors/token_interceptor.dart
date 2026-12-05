@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:reqres_in/src/core/auth/token_refresher.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
@@ -8,30 +9,31 @@ import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
 /// Interceptor chuyên xử lý việc Refresh Token khi gặp lỗi 401.
-/// Nó hoạt động độc lập với Dio chính (của các Retrofit client) để tránh vòng lặp phụ thuộc.
+///
+/// Không biết gì về API refresh của backend: việc đó nằm ở [TokenRefresher]
+/// (feature auth cài đặt). Ở đây chỉ còn phần chung: lưu token, retry, báo hết phiên.
 @lazySingleton
 class TokenInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
   final ErrorEventService _errorEventService;
+  final TokenRefresher _tokenRefresher;
 
-  /// Dio không interceptor: gọi refresh và retry không lọt lại vào chính
+  /// Dio không interceptor để retry request gốc: không lọt lại vào chính
   /// TokenInterceptor (tránh vòng lặp), nhưng giữ timeout + certificate.
   final Dio _bareDio;
 
   TokenInterceptor(
     this._storageService,
     this._errorEventService,
+    this._tokenRefresher,
     @Named('bare') this._bareDio,
   );
 
-  /// Status của lời gọi refresh nghĩa là refresh token không còn dùng được.
-  static const _refreshRejectedCodes = {400, 401, 403};
-
   /// Gặp 401 thì refresh rồi retry request gốc.
   ///
-  /// Chỉ báo hết phiên khi chính lời gọi refresh bị từ chối hoặc không trả
-  /// accessToken. Mất mạng, 5xx, hay request retry lỗi thì giữ phiên và
-  /// chuyển lỗi thật đi tiếp để ErrorInterceptor phân loại.
+  /// Chỉ báo hết phiên khi refresh bị từ chối ([RefreshRejected]). Mất mạng,
+  /// 5xx, hay request retry lỗi thì giữ phiên và chuyển lỗi thật đi tiếp để
+  /// ErrorInterceptor phân loại.
   @override
   Future<void> onError(
     DioException err,
@@ -53,45 +55,44 @@ class TokenInterceptor extends QueuedInterceptor {
       return handler.next(err);
     }
 
-    // 2. Gọi API Refresh (Hardcode path '/auth/refresh' vì đây là logic cốt lõi của Auth)
+    // 2. Gọi refresh qua TokenRefresher (feature auth cài đặt)
     AppLogger.debug('🔄 Refreshing token...', tag: 'TokenInterceptor');
-    final Response<dynamic> response;
+    final RefreshResult result;
     try {
-      response = await _bareDio.post<dynamic>(
-        '/auth/refresh',
-        data: {'refreshToken': refreshToken},
+      result = await _tokenRefresher.refresh(refreshToken);
+    } catch (e, st) {
+      // Implementation vi phạm hợp đồng (ném lỗi thay vì trả RefreshResult).
+      // Vẫn phải gọi handler, nếu không request gốc treo mãi.
+      AppLogger.error(
+        '❌ TokenRefresher threw',
+        tag: 'TokenInterceptor',
+        error: e,
+        stackTrace: st,
       );
-    } on DioException catch (e) {
-      if (_refreshRejectedCodes.contains(e.response?.statusCode)) {
-        _notifySessionExpired();
-        return handler.next(err);
-      }
-      // Mất mạng / server lỗi: phiên có thể vẫn còn, user thử lại sau.
-      AppLogger.error('❌ Refresh Failed', tag: 'TokenInterceptor', error: e);
-      return handler.next(e.copyWith(requestOptions: err.requestOptions));
+      return handler.next(err);
     }
 
-    // 3. Parse kết quả: thiếu accessToken thì không retry với "Bearer null"
     final String newAccessToken;
-    switch (response.data) {
-      case {'accessToken': final String token} when token.isNotEmpty:
-        newAccessToken = token;
-      default:
-        AppLogger.error(
-          '❌ Refresh response has no accessToken',
-          tag: 'TokenInterceptor',
-        );
+    switch (result) {
+      case RefreshRejected():
         _notifySessionExpired();
         return handler.next(err);
+      case RefreshUnavailable(:final error):
+        // Mất mạng / server lỗi: phiên có thể vẫn còn, user thử lại sau.
+        AppLogger.error(
+          '❌ Refresh Failed',
+          tag: 'TokenInterceptor',
+          error: error,
+        );
+        return handler.next(error.copyWith(requestOptions: err.requestOptions));
+      case RefreshSucceeded(:final accessToken, refreshToken: final rotated):
+        // 3. Lưu lại vào Storage
+        newAccessToken = accessToken;
+        await _storageService.saveUserToken(accessToken);
+        if (rotated != null) await _storageService.saveRefreshToken(rotated);
     }
 
-    // 4. Lưu lại vào Storage
-    await _storageService.saveUserToken(newAccessToken);
-    if (response.data case {'refreshToken': final String newRefreshToken}) {
-      await _storageService.saveRefreshToken(newRefreshToken);
-    }
-
-    // 5. Retry lại request gốc với token mới. Retry lỗi (vd 500) là lỗi của
+    // 4. Retry lại request gốc với token mới. Retry lỗi (vd 500) là lỗi của
     // request đó, không phải hết phiên → chuyển đi tiếp.
     AppLogger.debug(
       '✅ Refresh Success! Retrying original request...',

@@ -18,9 +18,11 @@ import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import '../../app/router/app_router.dart' as _i180;
 import '../../features/auth/data/datasources/auth_client.dart' as _i190;
+import '../../features/auth/data/datasources/auth_refresh_client.dart' as _i299;
 import '../../features/auth/presentation/cubit/login_cubit.dart' as _i69;
 import '../../features/auth/repository/auth_repository.dart' as _i871;
 import '../../features/auth/repository/auth_repository_impl.dart' as _i932;
+import '../../features/auth/repository/auth_token_refresher.dart' as _i196;
 import '../../features/quote/data/datasources/quote_client.dart' as _i917;
 import '../../features/quote/presentation/cubit/quote_cubit.dart' as _i337;
 import '../../features/quote/repository/quote_repository.dart' as _i57;
@@ -38,6 +40,7 @@ import '../../kits/pdf/infrastructure/pdf_service_impl.dart' as _i129;
 import '../../kits/pdf/pdf_module.dart' as _i639;
 import '../auth/interceptors/auth_interceptor.dart' as _i164;
 import '../auth/interceptors/token_interceptor.dart' as _i823;
+import '../auth/token_refresher.dart' as _i599;
 import '../crypto/pin_lock_service.dart' as _i1008;
 import '../crypto/rust_crypto_service.dart' as _i763;
 import '../error/error_cubit.dart' as _i538;
@@ -84,6 +87,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i1025.NetworkService(gh<_i895.Connectivity>()),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i299.AuthRefreshClient>(
+      () => _i299.AuthRefreshClient(gh<_i361.Dio>(instanceName: 'bare')),
+    );
+    gh.lazySingleton<_i599.TokenRefresher>(
+      () => _i196.AuthTokenRefresher(gh<_i299.AuthRefreshClient>()),
+    );
     gh.lazySingleton<_i705.CacheStore>(() => _i705.InMemoryCacheStore());
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i763.RustCryptoService>()),
@@ -103,6 +112,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i823.TokenInterceptor(
         gh<_i666.SecureStorageService>(),
         gh<_i860.ErrorEventService>(),
+        gh<_i599.TokenRefresher>(),
         gh<_i361.Dio>(instanceName: 'bare'),
       ),
     );

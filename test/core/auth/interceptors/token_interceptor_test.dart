@@ -1,51 +1,27 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/auth/interceptors/token_interceptor.dart';
+import 'package:reqres_in/src/core/auth/token_refresher.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
+import '../../../helpers/fake_server.dart';
+
 class _MockStorage extends Mock implements SecureStorageService {}
 
-/// Server giả: mỗi path trả về một kết quả soạn sẵn, không cần mạng thật.
-class _FakeServer implements HttpClientAdapter {
-  final Map<String, Object Function()> routes = {};
-  final List<RequestOptions> requests = [];
-
-  /// Trả response JSON với [status] cho [path].
-  void reply(String path, int status, [Object body = const {}]) =>
-      routes[path] = () => (status, body);
-
-  /// Làm [path] lỗi kết nối (không tới được server).
-  void unreachable(String path) =>
-      routes[path] = () => throw DioException.connectionError(
-        requestOptions: RequestOptions(path: path),
-        reason: 'network unreachable',
-      );
+/// TokenRefresher giả: trả kết quả soạn sẵn và đếm số lần được gọi.
+class _FakeRefresher implements TokenRefresher {
+  Future<RefreshResult> Function() answer = () async =>
+      const RefreshSucceeded(accessToken: 'access-2');
+  int calls = 0;
 
   @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    final (status, body) = routes[options.path]!() as (int, Object);
-    return ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
-    );
+  Future<RefreshResult> refresh(String refreshToken) {
+    calls++;
+    return answer();
   }
-
-  @override
-  void close({bool force = false}) {}
 }
 
 class _Handler extends ErrorInterceptorHandler {
@@ -59,13 +35,14 @@ class _Handler extends ErrorInterceptorHandler {
   void next(DioException err) => passedOn = err;
 }
 
-/// Luồng 401 → refresh → retry: chỉ logout khi chính lời gọi refresh bị
-/// server từ chối; các lỗi khác giữ phiên và chuyển lỗi thật đi tiếp.
+/// Luồng 401 → refresh → retry: chỉ logout khi refresh bị từ chối;
+/// các lỗi khác giữ phiên và chuyển lỗi thật đi tiếp.
 void main() {
   late _MockStorage storage;
   late ErrorEventService errorBus;
   late List<ErrorEvent> events;
-  late _FakeServer server;
+  late _FakeRefresher refresher;
+  late FakeServer server;
   late TokenInterceptor interceptor;
 
   setUp(() {
@@ -78,10 +55,11 @@ void main() {
     events = [];
     errorBus.errorStream.listen(events.add);
 
-    server = _FakeServer();
+    refresher = _FakeRefresher();
+    server = FakeServer();
     final bareDio = Dio(BaseOptions(baseUrl: 'https://api.test'))
       ..httpClientAdapter = server;
-    interceptor = TokenInterceptor(storage, errorBus, bareDio);
+    interceptor = TokenInterceptor(storage, errorBus, refresher, bareDio);
   });
 
   tearDown(() => errorBus.dispose());
@@ -109,12 +87,11 @@ void main() {
   test(
     'successful refresh retries the original request with the new token',
     () async {
-      server
-        ..reply('/auth/refresh', 200, {
-          'accessToken': 'access-2',
-          'refreshToken': 'refresh-2',
-        })
-        ..reply('/auth/me', 200, {'id': 1});
+      refresher.answer = () async => const RefreshSucceeded(
+        accessToken: 'access-2',
+        refreshToken: 'refresh-2',
+      );
+      server.reply('/auth/me', 200, {'id': 1});
 
       final handler = await handle401();
 
@@ -126,12 +103,19 @@ void main() {
     },
   );
 
+  test('refresh without a rotated refresh token keeps the old one', () async {
+    server.reply('/auth/me', 200, {'id': 1});
+
+    await handle401();
+
+    verify(() => storage.saveUserToken('access-2')).called(1);
+    verifyNever(() => storage.saveRefreshToken(any()));
+  });
+
   test(
     'retried request failing with 500 passes the 500 on and keeps the session',
     () async {
-      server
-        ..reply('/auth/refresh', 200, {'accessToken': 'access-2'})
-        ..reply('/auth/me', 500, {'message': 'boom'});
+      server.reply('/auth/me', 500, {'message': 'boom'});
 
       final handler = await handle401();
 
@@ -140,37 +124,40 @@ void main() {
     },
   );
 
-  test('refresh rejected with 401 expires the session', () async {
-    server.reply('/auth/refresh', 401);
+  test('rejected refresh expires the session without retrying', () async {
+    refresher.answer = () async => const RefreshRejected();
 
     final handler = await handle401();
 
     expect(handler.passedOn?.response?.statusCode, 401);
-    expect(events, hasLength(1));
-  });
-
-  test('refresh response without accessToken expires the session', () async {
-    server
-      ..reply('/auth/refresh', 200, {'unexpected': true})
-      ..reply('/auth/me', 200, {'id': 1});
-
-    final handler = await handle401();
-
     expect(
-      server.requests.map((r) => r.path),
-      isNot(contains('/auth/me')),
+      server.count('/auth/me'),
+      0,
       reason: 'không retry với "Bearer null"',
     );
-    expect(handler.resolved, isNull);
     expect(events, hasLength(1));
   });
 
   test('refresh failing with a connection error keeps the session', () async {
-    server.unreachable('/auth/refresh');
+    refresher.answer = () async => RefreshUnavailable(
+      DioException.connectionError(
+        requestOptions: RequestOptions(path: '/auth/refresh'),
+        reason: 'network unreachable',
+      ),
+    );
 
     final handler = await handle401();
 
     expect(handler.passedOn?.type, DioExceptionType.connectionError);
+    expect(handler.passedOn?.requestOptions.path, '/auth/me');
     expect(events, isEmpty, reason: 'mất mạng không phải hết phiên');
+  });
+
+  test('refresher throwing still completes the request', () async {
+    refresher.answer = () async => throw StateError('broken refresher');
+
+    final handler = await handle401();
+
+    expect(handler.passedOn?.response?.statusCode, 401);
   });
 }

@@ -849,7 +849,7 @@ as int?,
 /// @nodoc
 mixin _$RefreshResponse {
 
- String get accessToken; String get refreshToken;
+ String? get accessToken; String? get refreshToken;
 /// Create a copy of RefreshResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -882,7 +882,7 @@ abstract mixin class $RefreshResponseCopyWith<$Res>  {
   factory $RefreshResponseCopyWith(RefreshResponse value, $Res Function(RefreshResponse) _then) = _$RefreshResponseCopyWithImpl;
 @useResult
 $Res call({
- String accessToken, String refreshToken
+ String? accessToken, String? refreshToken
 });
 
 
@@ -899,11 +899,11 @@ class _$RefreshResponseCopyWithImpl<$Res>
 
 /// Create a copy of RefreshResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refreshToken = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,}) {
   return _then(_self.copyWith(
-accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
-as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
-as String,
+accessToken: freezed == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
+as String?,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -988,7 +988,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String accessToken,  String refreshToken)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RefreshResponse() when $default != null:
 return $default(_that.accessToken,_that.refreshToken);case _:
@@ -1009,7 +1009,7 @@ return $default(_that.accessToken,_that.refreshToken);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String accessToken,  String refreshToken)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? accessToken,  String? refreshToken)  $default,) {final _that = this;
 switch (_that) {
 case _RefreshResponse():
 return $default(_that.accessToken,_that.refreshToken);case _:
@@ -1029,7 +1029,7 @@ return $default(_that.accessToken,_that.refreshToken);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String accessToken,  String refreshToken)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? accessToken,  String? refreshToken)?  $default,) {final _that = this;
 switch (_that) {
 case _RefreshResponse() when $default != null:
 return $default(_that.accessToken,_that.refreshToken);case _:
@@ -1044,11 +1044,11 @@ return $default(_that.accessToken,_that.refreshToken);case _:
 @JsonSerializable()
 
 class _RefreshResponse implements RefreshResponse {
-  const _RefreshResponse({required this.accessToken, required this.refreshToken});
+  const _RefreshResponse({this.accessToken, this.refreshToken});
   factory _RefreshResponse.fromJson(Map<String, dynamic> json) => _$RefreshResponseFromJson(json);
 
-@override final  String accessToken;
-@override final  String refreshToken;
+@override final  String? accessToken;
+@override final  String? refreshToken;
 
 /// Create a copy of RefreshResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -1083,7 +1083,7 @@ abstract mixin class _$RefreshResponseCopyWith<$Res> implements $RefreshResponse
   factory _$RefreshResponseCopyWith(_RefreshResponse value, $Res Function(_RefreshResponse) _then) = __$RefreshResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String accessToken, String refreshToken
+ String? accessToken, String? refreshToken
 });
 
 
@@ -1100,11 +1100,11 @@ class __$RefreshResponseCopyWithImpl<$Res>
 
 /// Create a copy of RefreshResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? refreshToken = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = freezed,Object? refreshToken = freezed,}) {
   return _then(_RefreshResponse(
-accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
-as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
-as String,
+accessToken: freezed == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
+as String?,refreshToken: freezed == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -19,10 +19,6 @@ abstract class AuthClient {
   @noAuth
   Future<LoginResponse> login(@Body() LoginRequest body);
 
-  @POST('/auth/refresh')
-  @noAuth
-  Future<RefreshResponse> refresh(@Body() RefreshRequest body);
-
   /// Gọi /auth/me chỉ để xác thực token còn hợp lệ, bỏ qua body.
   /// Không trả `User` để feature auth không phụ thuộc model của feature user.
   @GET('/auth/me')
