@@ -45,6 +45,7 @@ core module, kit and feature with its dependencies and verified toolchain; keep 
   - `data/models/` — Freezed DTOs
   - `repository/` — abstract `<F>Repository` + `<F>RepositoryImpl` (mix in `BaseRepository`, use `safeApiCall`)
   - `presentation/cubit/` (cubit + state in separate files), `presentation/pages/`, `presentation/widgets/`
+  - `test/features/quote/` mirrors it: repository impl, cubit (`bloc_test`), widget per state — copy these as the starting tests
 - **`kits/`** — Optional capabilities (`pdf`, `ai_translation`), each portable as a whole folder with its own DI module
   and a README "Port sang app mới" section.
 - **`core/`** — What every app needs. Must not import `features/`, `kits/` or `app/`.
