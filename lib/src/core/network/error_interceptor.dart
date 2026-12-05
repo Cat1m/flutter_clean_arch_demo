@@ -90,8 +90,11 @@ class ErrorInterceptor extends Interceptor {
       _networkService?.reportConnectionFailure();
     }
 
-    // Auto-emit cross-cutting errors lên Error Bus
-    _maybeEmitToErrorBus(failure);
+    // Auto-emit cross-cutting errors lên Error Bus. Lần thử bên trong vòng
+    // retry thì không: RetryInterceptor chỉ cho lỗi cuối cùng đi ra.
+    if (err.requestOptions.extra[retryAttemptExtraKey] != true) {
+      _maybeEmitToErrorBus(failure);
+    }
 
     // Reject với error mới là Failure
     final newErr = DioException(

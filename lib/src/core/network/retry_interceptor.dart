@@ -16,6 +16,9 @@ const retryExtraKey = 'retry';
 /// bản ghi trùng). Chỉ dùng khi server chống trùng, vd có idempotency key.
 const retryable = Extra({retryExtraKey: true});
 
+/// Key đánh dấu một lần thử bên trong vòng lặp retry (xem [RetryInterceptor]).
+const retryAttemptExtraKey = 'retry_attempt';
+
 class RetryInterceptor extends Interceptor {
   final Dio dio; // Dùng chính Dio gốc để retry qua cùng interceptor chain
   final NetworkService? _networkService;
@@ -43,47 +46,47 @@ class RetryInterceptor extends Interceptor {
   }) : _networkService = networkService,
        _wait = wait ?? Future<void>.delayed;
 
+  /// Retry bằng vòng lặp phẳng, không đệ quy.
+  ///
+  /// Mỗi lần thử đi qua đủ chuỗi interceptor (Auth, Token, Logger, Error) nhưng
+  /// được đánh dấu [retryAttemptExtraKey]: RetryInterceptor bên trong không lồng
+  /// thêm tầng retry, ErrorInterceptor bên trong không emit lên Error Bus.
+  /// Chỉ lỗi cuối cùng đi tiếp ra ngoài → user thấy đúng một thông báo.
   @override
   Future<void> onError(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    final retryCount = err.requestOptions.extra['retry_count'] as int? ?? 0;
-
-    // Check điều kiện retry
-    if (!_shouldRetry(err, retryCount)) {
+    // Lần thử bên trong vòng lặp: để vòng lặp bên ngoài quyết định.
+    if (err.requestOptions.extra[retryAttemptExtraKey] == true) {
       return handler.next(err);
     }
 
-    final newRetryCount = retryCount + 1;
-    err.requestOptions.extra['retry_count'] = newRetryCount;
+    var lastError = err;
+    for (var attempt = 1; attempt <= maxRetries; attempt++) {
+      if (!_shouldRetry(lastError, attempt - 1)) break;
 
-    // Log warning ở chế độ debug
-    if (kDebugMode) {
-      dev.log(
-        '⚠️ Retrying ($newRetryCount/$maxRetries): ${err.requestOptions.uri}',
-        name: 'RetryInterceptor',
+      if (kDebugMode) {
+        dev.log(
+          '⚠️ Retrying ($attempt/$maxRetries): ${err.requestOptions.uri}',
+          name: 'RetryInterceptor',
+        );
+      }
+      await _wait(_delayFor(lastError, attempt));
+
+      final attemptOptions = err.requestOptions.copyWith(
+        extra: {...err.requestOptions.extra, retryAttemptExtraKey: true},
       );
+      try {
+        return handler.resolve(await dio.fetch<dynamic>(attemptOptions));
+      } on DioException catch (e) {
+        lastError = e;
+      }
     }
 
-    await _wait(_delayFor(err, newRetryCount));
-
-    try {
-      // ✅ Dùng chính Dio gốc để retry → đi qua đầy đủ interceptor chain
-      // (Auth, Token, Logger, Error). fetch() nhận thẳng RequestOptions.
-      final response = await dio.fetch(err.requestOptions);
-
-      // Nếu thành công, resolve trả về luồng chính
-      return handler.resolve(response);
-    } on DioException catch (e) {
-      // Nếu retry vẫn lỗi, trả về lỗi đó cho UI handle
-      return handler.next(e);
-    } catch (e) {
-      // Catch các lỗi khác (parsing, v.v.)
-      return handler.next(
-        DioException(requestOptions: err.requestOptions, error: e),
-      );
-    }
+    // Trả lỗi cuối với RequestOptions gốc (không có cờ attempt) để
+    // ErrorInterceptor bên ngoài phân loại và emit đúng một lần.
+    return handler.next(lastError.copyWith(requestOptions: err.requestOptions));
   }
 
   /// Kiểm tra xem lỗi có thuộc diện được retry hay không

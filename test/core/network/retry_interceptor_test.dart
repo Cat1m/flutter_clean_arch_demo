@@ -96,4 +96,26 @@ void main() {
 
     expect(waits, [const Duration(seconds: 30)]);
   });
+
+  test('exhausted retries emit to the error bus exactly once', () async {
+    server.reply('/quotes/random', 503);
+
+    await expectLater(
+      dio.get<dynamic>('/quotes/random'),
+      throwsA(isA<DioException>()),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      server.count('/quotes/random'),
+      4,
+      reason: '1 lần gốc + 3 lần retry',
+    );
+    expect(events, hasLength(1), reason: 'user chỉ cần thấy lỗi cuối cùng');
+    expect(waits, [
+      const Duration(seconds: 1),
+      const Duration(seconds: 2),
+      const Duration(seconds: 4),
+    ]);
+  });
 }
