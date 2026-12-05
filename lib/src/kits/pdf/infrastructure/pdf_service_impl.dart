@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:reqres_in/src/kits/pdf/domain/i_pdf_service.dart';
@@ -7,6 +7,14 @@ import 'package:reqres_in/src/kits/pdf/domain/pdf_config_model.dart';
 
 @LazySingleton(as: IPdfService)
 class PdfServiceImpl implements IPdfService {
+  /// Thư mục lưu file PDF; test truyền thư mục tạm thay cho plugin.
+  final Future<Directory> Function() _outputDirectory;
+
+  PdfServiceImpl() : this.withDirectory(getApplicationDocumentsDirectory);
+
+  @visibleForTesting
+  PdfServiceImpl.withDirectory(this._outputDirectory);
+
   @override
   Future<PdfResult> generatePdf({
     required String fileName,
@@ -19,7 +27,7 @@ class PdfServiceImpl implements IPdfService {
       final bytes = await builder(config);
 
       // 2. Lấy đường dẫn thư mục tạm ứng dụng
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await _outputDirectory();
       // Đảm bảo tên file có đuôi .pdf
       final name = fileName.endsWith('.pdf') ? fileName : '$fileName.pdf';
       final file = File('${dir.path}/$name');
