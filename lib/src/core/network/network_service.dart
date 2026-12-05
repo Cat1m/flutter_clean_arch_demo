@@ -44,6 +44,10 @@ class NetworkService {
   /// Hết mốc này thì cho 1 request đi thử (half-open). Null khi đang online.
   DateTime? _openUntil;
 
+  /// Tăng mỗi lần trạng thái được cập nhật. Lời gọi `checkConnectivity()` nhớ
+  /// giá trị lúc bắt đầu; về muộn mà đã có tin mới hơn thì bỏ kết quả cũ.
+  int _version = 0;
+
   /// Stream phát ra `true` (online) hoặc `false` (offline).
   /// [distinct] lọc duplicate → listener chỉ nhận khi trạng thái thay đổi.
   /// BehaviorSubject phát giá trị cuối ngay cho listener mới.
@@ -60,7 +64,7 @@ class NetworkService {
     DateTime Function() clock = DateTime.now,
   }) : _clock = clock {
     // Kiểm tra trạng thái thực tế ngay lập tức
-    unawaited(_connectivity.checkConnectivity().then(_updateFromConnectivity));
+    unawaited(_checkConnectivity());
 
     // Lắng nghe các thay đổi transport trong tương lai
     _connectivitySub = _connectivity.onConnectivityChanged.listen(
@@ -74,6 +78,7 @@ class NetworkService {
   /// Khi báo WiFi/Mobile → set online, nhưng Dio sẽ correct lại nếu
   /// internet thực tế không hoạt động (captive portal, router mất WAN).
   void _updateFromConnectivity(List<ConnectivityResult> results) {
+    _version++;
     _transportDown = results.contains(ConnectivityResult.none);
     if (!_transportDown) _openUntil = null;
     _networkSubject.add(!_transportDown);
@@ -103,6 +108,7 @@ class NetworkService {
   /// Gọi khi Dio không kết nối được tới server (không gọi khi timeout:
   /// timeout là server chậm, không phải mất mạng).
   void reportConnectionFailure() {
+    _version++;
     _openUntil = _clock().add(openWindow);
     _networkSubject.add(false);
   }
@@ -110,6 +116,7 @@ class NetworkService {
   /// Gọi khi Dio request thành công (onResponse).
   /// → Chắc chắn online. Chỉ emit nếu đang offline để tránh spam.
   void reportConnectionSuccess() {
+    _version++;
     _openUntil = null;
     if (!_networkSubject.value) {
       _networkSubject.add(true);
@@ -118,9 +125,16 @@ class NetworkService {
 
   /// Check trạng thái hiện tại một cách chủ động (bất đồng bộ).
   Future<bool> get isOnline async {
-    final results = await _connectivity.checkConnectivity();
-    _updateFromConnectivity(results);
+    await _checkConnectivity();
     return _networkSubject.value;
+  }
+
+  /// Hỏi connectivity_plus; chỉ áp dụng kết quả nếu trong lúc chờ không có
+  /// tín hiệu nào mới hơn (event transport, request thành công/thất bại).
+  Future<void> _checkConnectivity() async {
+    final startedAt = _version;
+    final results = await _connectivity.checkConnectivity();
+    if (_version == startedAt) _updateFromConnectivity(results);
   }
 
   @disposeMethod

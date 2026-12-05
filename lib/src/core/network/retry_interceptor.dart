@@ -1,10 +1,9 @@
 // lib/core/network/retry_interceptor.dart
 
-import 'dart:developer' as dev;
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/network_service.dart';
 import 'package:retrofit/retrofit.dart' show Extra;
 
@@ -66,12 +65,10 @@ class RetryInterceptor extends Interceptor {
     for (var attempt = 1; attempt <= maxRetries; attempt++) {
       if (!_shouldRetry(lastError, attempt - 1)) break;
 
-      if (kDebugMode) {
-        dev.log(
-          '⚠️ Retrying ($attempt/$maxRetries): ${err.requestOptions.uri}',
-          name: 'RetryInterceptor',
-        );
-      }
+      AppLogger.debug(
+        '⚠️ Retrying ($attempt/$maxRetries): ${err.requestOptions.uri}',
+        tag: 'RetryInterceptor',
+      );
       await _wait(_delayFor(lastError, attempt));
 
       final attemptOptions = err.requestOptions.copyWith(
@@ -105,9 +102,10 @@ class RetryInterceptor extends Interceptor {
 
     // Skip retry nếu đã biết chắc offline (tránh chờ vô ích)
     if (_networkService != null && !_networkService.lastKnownStatus) {
-      if (kDebugMode) {
-        dev.log('⏭️ Skip retry — device offline', name: 'RetryInterceptor');
-      }
+      AppLogger.debug(
+        '⏭️ Skip retry — device offline',
+        tag: 'RetryInterceptor',
+      );
       return false;
     }
 

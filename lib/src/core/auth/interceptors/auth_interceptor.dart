@@ -27,11 +27,6 @@ class AuthInterceptor extends Interceptor {
         }
         break;
 
-      case AuthType.apiKey:
-        // Nếu dự án có dùng API Key
-        // options.headers['x-api-key'] = Env.apiKey;
-        break;
-
       case AuthType.none:
         // Không làm gì cả
         break;

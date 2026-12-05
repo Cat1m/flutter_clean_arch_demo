@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:developer' as dev;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/network.dart';
 
 class LoggerInterceptor extends Interceptor {
@@ -12,13 +13,17 @@ class LoggerInterceptor extends Interceptor {
   final bool enabled;
   final String logName;
 
+  /// Nơi nhận từng dòng log; null thì đi qua [AppLogger]. Test thay để đọc log.
+  final void Function(String line)? _sink;
+
   LoggerInterceptor({
     this.requestMode = LogMode.full,
     this.responseMode = LogMode.short,
     this.maxLogLength = 300,
     this.enabled = true,
     this.logName = 'Dio',
-  });
+    @visibleForTesting void Function(String line)? log,
+  }) : _sink = log;
 
   // ✅ Named constructors cho các use cases phổ biến
   LoggerInterceptor.production()
@@ -26,21 +31,24 @@ class LoggerInterceptor extends Interceptor {
       responseMode = LogMode.oneLine,
       maxLogLength = 100,
       enabled = false,
-      logName = 'Dio';
+      logName = 'Dio',
+      _sink = null;
 
   LoggerInterceptor.development()
     : requestMode = LogMode.full,
       responseMode = LogMode.short,
       maxLogLength = 500,
       enabled = true,
-      logName = 'Dio';
+      logName = 'Dio',
+      _sink = null;
 
   LoggerInterceptor.debug()
     : requestMode = LogMode.full,
       responseMode = LogMode.full,
       maxLogLength = 0, // No limit
       enabled = true,
-      logName = 'Dio';
+      logName = 'Dio',
+      _sink = null;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -50,13 +58,13 @@ class LoggerInterceptor extends Interceptor {
     options.extra['start_time'] = DateTime.now().millisecondsSinceEpoch;
 
     if (requestMode == LogMode.oneLine) {
-      _log('🚀 [REQ] ${options.method} ${options.uri}');
+      _log('🚀 [REQ] ${options.method} ${_safeUri(options.uri)}');
     } else if (requestMode == LogMode.short) {
-      _log('🚀 [REQ] ${options.method} ${options.uri}');
+      _log('🚀 [REQ] ${options.method} ${_safeUri(options.uri)}');
       _logHeaders(options.headers, onlyToken: true);
       _logBody(options.data);
     } else if (requestMode == LogMode.full) {
-      _log('🚀 [REQUEST] ${options.method} ${options.uri}');
+      _log('🚀 [REQUEST] ${options.method} ${_safeUri(options.uri)}');
       _logHeaders(options.headers, onlyToken: false);
       _logQueryParameters(options.queryParameters);
       _logBody(options.data);
@@ -77,7 +85,7 @@ class LoggerInterceptor extends Interceptor {
     final status = response.statusCode;
     final icon = (status != null && status >= 200 && status < 300) ? '✅' : '⚠️';
     final basicMsg =
-        '$icon [RES] $status ${response.requestOptions.uri} (${duration}ms)';
+        '$icon [RES] $status ${_safeUri(response.requestOptions.uri)} (${duration}ms)';
 
     if (responseMode == LogMode.oneLine) {
       _log(basicMsg);
@@ -103,7 +111,7 @@ class LoggerInterceptor extends Interceptor {
         : 0;
 
     _log(
-      '❌ [ERR] ${err.requestOptions.method} ${err.requestOptions.uri} (${duration}ms)',
+      '❌ [ERR] ${err.requestOptions.method} ${_safeUri(err.requestOptions.uri)} (${duration}ms)',
     );
     _log('Type: ${err.type.name}');
     _log('Message: ${err.message}');
@@ -127,7 +135,9 @@ class LoggerInterceptor extends Interceptor {
   // ---------------------------------------------------------------------------
 
   void _log(String message) {
-    dev.log(message, name: logName);
+    final sink = _sink;
+    if (sink != null) return sink(message);
+    AppLogger.debug(message, tag: logName);
   }
 
   void _logHeaders(Map<String, dynamic> headers, {required bool onlyToken}) {
@@ -143,7 +153,12 @@ class LoggerInterceptor extends Interceptor {
       }
     } else {
       _log('📂 Headers:');
-      const sensitiveKeys = {'authorization', 'auth-token', 'cookie', 'set-cookie'};
+      const sensitiveKeys = {
+        'authorization',
+        'auth-token',
+        'cookie',
+        'set-cookie',
+      };
       headers.forEach((key, value) {
         final display = sensitiveKeys.contains(key.toLowerCase())
             ? _maskValue(value.toString())
@@ -163,7 +178,7 @@ class LoggerInterceptor extends Interceptor {
   // ✅ Log query parameters
   void _logQueryParameters(Map<String, dynamic> params) {
     if (params.isEmpty) return;
-    _log('🔍 Query Parameters: $params');
+    _log('🔍 Query Parameters: ${_redactSecrets(params)}');
   }
 
   // ✅ Log response headers
@@ -178,7 +193,7 @@ class LoggerInterceptor extends Interceptor {
   void _logBody(dynamic data, {int? limit}) {
     if (data == null) return;
 
-    final String prettyStr = _prettyJson(data);
+    final String prettyStr = _prettyJson(_redactSecrets(_toJsonValue(data)));
 
     if (limit != null && limit > 0 && prettyStr.length > limit) {
       final truncated = prettyStr.substring(0, limit);
@@ -186,6 +201,39 @@ class LoggerInterceptor extends Interceptor {
     } else {
       _log('📦 Body: $prettyStr');
     }
+  }
+
+  /// Đổi body sang Map/List/primitive để che được theo key. Object có
+  /// `toJson` (DTO freezed) đi qua encode → decode; body không phải JSON
+  /// (FormData, chuỗi urlencoded) giữ nguyên và **không được che**.
+  Object? _toJsonValue(Object? data) {
+    if (data == null || data is Map || data is List || data is num) {
+      return data;
+    }
+    if (data is bool) return data;
+    if (data is String) {
+      try {
+        return jsonDecode(data);
+      } on FormatException {
+        return data;
+      }
+    }
+    try {
+      return jsonDecode(jsonEncode(data));
+    } on JsonUnsupportedObjectError {
+      return data;
+    }
+  }
+
+  /// URI với giá trị query nhạy cảm (vd `?token=`) đã che.
+  Uri _safeUri(Uri uri) {
+    if (uri.queryParameters.isEmpty) return uri;
+    return uri.replace(
+      queryParameters: {
+        for (final MapEntry(:key, :value) in uri.queryParameters.entries)
+          key: _isSensitiveKey(key) ? _redacted : value,
+      },
+    );
   }
 
   String _prettyJson(dynamic json) {
@@ -198,3 +246,37 @@ class LoggerInterceptor extends Interceptor {
     }
   }
 }
+
+const _redacted = '***';
+
+/// Tên key (đã chuẩn hoá) có giá trị không được in ra log.
+const _sensitiveKeys = {
+  'password',
+  'passwd',
+  'pin',
+  'otp',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'idtoken',
+  'secret',
+  'clientsecret',
+  'apikey',
+  'authorization',
+};
+
+/// So **khớp nguyên key** sau khi bỏ hoa/thường, `_` và `-`: `refresh_token`
+/// khớp nhưng `tokenType` thì không, để không che nhầm field vô hại.
+bool _isSensitiveKey(String key) =>
+    _sensitiveKeys.contains(key.toLowerCase().replaceAll(RegExp('[_-]'), ''));
+
+/// Bản sao của [data] với giá trị của key nhạy cảm thay bằng `***`, duyệt
+/// đệ quy qua Map/List. Không sửa [data] gốc (request vẫn gửi đúng dữ liệu).
+Object? _redactSecrets(Object? data) => switch (data) {
+  final Map<dynamic, dynamic> map => {
+    for (final MapEntry(:key, :value) in map.entries)
+      key: _isSensitiveKey('$key') ? _redacted : _redactSecrets(value),
+  },
+  final List<dynamic> list => [for (final item in list) _redactSecrets(item)],
+  _ => data,
+};

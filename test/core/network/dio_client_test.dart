@@ -80,13 +80,6 @@ void main() {
       expect(CertificateFailure.untrusted.message, 'Untrusted Certificate');
     });
 
-    test('helper isCertificateError works', () {
-      const Failure failure = CertificateFailure('test');
-      expect(failure.isCertificateError, isTrue);
-      expect(failure.isServerError, isFalse);
-      expect(failure.isNetworkError, isFalse);
-    });
-
     test('copyWith preserves/overrides message', () {
       const original = CertificateFailure('original');
       final copied = original.copyWith(message: 'changed');

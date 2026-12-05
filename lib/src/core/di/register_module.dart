@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +6,7 @@ import 'package:reqres_in/src/core/auth/interceptors/auth_interceptor.dart';
 import 'package:reqres_in/src/core/auth/interceptors/token_interceptor.dart';
 import 'package:reqres_in/src/core/env/env_config.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/dio_client.dart';
 import 'package:reqres_in/src/core/network/logger_interceptor.dart';
 import 'package:reqres_in/src/core/network/network_service.dart';
@@ -41,12 +41,11 @@ abstract class RegisterModule {
     final String baseUrl = EnvConfig.baseUrl;
 
     // 2. Log cảnh báo nếu đang Dev (Để tránh build nhầm bản Prod mà trỏ server Dev)
-    if (kDebugMode) {
-      log('⚠️------------------------------------------------⚠️');
-      log('🚀 APP RUNNING IN MODE: ${EnvConfig.mode.name.toUpperCase()}');
-      log('🔗 BASE URL: $baseUrl');
-      log('⚠️------------------------------------------------⚠️');
-    }
+    AppLogger.info(
+      '🚀 APP RUNNING IN MODE: ${EnvConfig.mode.name.toUpperCase()}'
+      ' — BASE URL: $baseUrl',
+      tag: 'Env',
+    );
 
     // 3. Inject vào Client (Client giờ không cần lo logic này nữa)
     //

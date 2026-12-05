@@ -1,7 +1,6 @@
 // lib/src/core/network/base_repository.dart
 
 import 'dart:async';
-import 'dart:developer' as dev;
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
@@ -314,7 +313,7 @@ mixin BaseRepository {
     try {
       return fromJson(json);
     } catch (e) {
-      dev.log('Cache parse failed: $e', name: 'BaseRepository', level: 900);
+      AppLogger.warning('Cache parse failed: $e', tag: 'BaseRepository');
       return null;
     }
   }
@@ -334,10 +333,9 @@ mixin BaseRepository {
       onRevalidated?.call(data);
     } catch (e) {
       // Caller đã có stale data, chỉ log để debug
-      dev.log(
+      AppLogger.warning(
         'Revalidate failed for key=$cacheKey: $e',
-        name: 'BaseRepository',
-        level: 900,
+        tag: 'BaseRepository',
       );
     }
   }
