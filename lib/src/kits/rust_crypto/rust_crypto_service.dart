@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
+import 'package:reqres_in/src/core/storage/cipher_service.dart';
 import 'package:reqres_in/src/rust/api/crypto.dart' as rust_crypto;
 
 const _tag = 'RustCryptoService';
@@ -14,8 +15,10 @@ class _CryptoStorageKeys {
 /// Mã hoá/giải mã dữ liệu bằng AES-256-GCM (thực thi native ở Rust qua
 /// flutter_rust_bridge). Khoá master được sinh ngẫu nhiên một lần rồi lưu
 /// trong secure storage của hệ điều hành.
-@lazySingleton
-class RustCryptoService {
+///
+/// Đăng ký dưới kiểu [CipherService] để `core/storage` dùng mà không import kit.
+@LazySingleton(as: CipherService)
+class RustCryptoService implements CipherService {
   final _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(resetOnError: true),
   );
@@ -38,12 +41,12 @@ class RustCryptoService {
       key = null;
     }
     if (key == null) {
-      AppLogger.info('🔑 Chưa có khoá master, sinh khoá AES-256 mới', tag: _tag);
-      key = rust_crypto.generateKey();
-      await _storage.write(
-        key: _CryptoStorageKeys.encryptionKey,
-        value: key,
+      AppLogger.info(
+        '🔑 Chưa có khoá master, sinh khoá AES-256 mới',
+        tag: _tag,
       );
+      key = rust_crypto.generateKey();
+      await _storage.write(key: _CryptoStorageKeys.encryptionKey, value: key);
     } else {
       AppLogger.debug('🔑 Dùng khoá master đã lưu', tag: _tag);
     }
@@ -51,6 +54,7 @@ class RustCryptoService {
     return key;
   }
 
+  @override
   Future<String> encrypt(String plaintext) async {
     final key = await _getOrCreateKey();
     final encrypted = rust_crypto.encrypt(keyB64: key, plaintext: plaintext);
@@ -61,10 +65,14 @@ class RustCryptoService {
     return encrypted;
   }
 
+  @override
   Future<String> decrypt(String payload) async {
     final key = await _getOrCreateKey();
     final decrypted = rust_crypto.decrypt(keyB64: key, payloadB64: payload);
-    AppLogger.debug('🔓 Decrypt thành công (${decrypted.length} ký tự)', tag: _tag);
+    AppLogger.debug(
+      '🔓 Decrypt thành công (${decrypted.length} ký tự)',
+      tag: _tag,
+    );
     return decrypted;
   }
 }

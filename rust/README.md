@@ -35,7 +35,8 @@ những gì `pub` và reachable từ `api/mod.rs`, nên module nội bộ (`cryp
 ## 3 tính năng demo
 
 ### 1. Mã hoá AES-256-GCM cho SecureStorage
-`RustCryptoService` (`lib/src/core/crypto/rust_crypto_service.dart`) mã hoá thêm
+`RustCryptoService` (`lib/src/kits/rust_crypto/rust_crypto_service.dart`, cài đặt
+`CipherService` của core) mã hoá thêm
 1 lớp AES-256-GCM (native, Rust) trước khi `SecureStorageService`
 (`lib/src/core/storage/secure_storage_service.dart`) ghi token/user data vào
 `flutter_secure_storage` — dữ liệu vẫn an toàn ngay cả khi lớp mã hoá của OS
@@ -43,7 +44,7 @@ những gì `pub` và reachable từ `api/mod.rs`, nên module nội bộ (`cryp
 secure storage.
 
 ### 2. Khoá 1 trường dữ liệu bằng PIN + Argon2 (giống app ngân hàng)
-`PinLockService` (`lib/src/core/crypto/pin_lock_service.dart`) demo Key
+`PinLockService` (`lib/src/kits/rust_crypto/pin_lock_service.dart`) demo Key
 Derivation Function: khoá AES **không** sinh ngẫu nhiên mà **derive trực tiếp từ
 PIN 6 số** người dùng nhập, qua Argon2id (chậm có chủ đích, chống brute-force).
 Không lưu PIN ở đâu cả — chỉ lưu salt. PIN sai → derive sai khoá → AES-GCM tự

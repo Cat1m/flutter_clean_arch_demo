@@ -38,16 +38,17 @@ import '../../kits/pdf/domain/i_pdf_service.dart' as _i559;
 import '../../kits/pdf/infrastructure/pdf_font_helper.dart' as _i329;
 import '../../kits/pdf/infrastructure/pdf_service_impl.dart' as _i129;
 import '../../kits/pdf/pdf_module.dart' as _i639;
+import '../../kits/rust_crypto/pin_lock_service.dart' as _i558;
+import '../../kits/rust_crypto/rust_crypto_service.dart' as _i493;
 import '../auth/interceptors/auth_interceptor.dart' as _i164;
 import '../auth/interceptors/token_interceptor.dart' as _i823;
 import '../auth/token_refresher.dart' as _i599;
-import '../crypto/pin_lock_service.dart' as _i1008;
-import '../crypto/rust_crypto_service.dart' as _i763;
 import '../error/error_cubit.dart' as _i538;
 import '../error/error_event_service.dart' as _i860;
 import '../network/cache_store.dart' as _i705;
 import '../network/dio_client.dart' as _i667;
 import '../network/network_service.dart' as _i1025;
+import '../storage/cipher_service.dart' as _i727;
 import '../storage/secure_storage_service.dart' as _i666;
 import '../storage/settings_service.dart' as _i112;
 import '../ui/theme/theme_cubit.dart' as _i967;
@@ -65,8 +66,6 @@ extension GetItInjectableX on _i174.GetIt {
     final registerModule = _$RegisterModule();
     gh.singleton<_i329.PdfFontHelper>(() => pdfModule.pdfFontHelper);
     gh.lazySingleton<_i583.GoRouter>(() => routerModule.router);
-    gh.lazySingleton<_i1008.PinLockService>(() => _i1008.PinLockService());
-    gh.lazySingleton<_i763.RustCryptoService>(() => _i763.RustCryptoService());
     await gh.lazySingletonAsync<_i460.SharedPreferences>(
       () => registerModule.prefs,
       preResolve: true,
@@ -76,6 +75,8 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i860.ErrorEventService(),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i558.PinLockService>(() => _i558.PinLockService());
+    gh.lazySingleton<_i727.CipherService>(() => _i493.RustCryptoService());
     gh.lazySingleton<_i563.TranslationService>(
       () => _i774.FirebaseAiTranslationService(),
     );
@@ -94,9 +95,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i196.AuthTokenRefresher(gh<_i299.AuthRefreshClient>()),
     );
     gh.lazySingleton<_i705.CacheStore>(() => _i705.InMemoryCacheStore());
-    gh.lazySingleton<_i666.SecureStorageService>(
-      () => _i666.SecureStorageService(gh<_i763.RustCryptoService>()),
-    );
     gh.lazySingleton<_i559.IPdfService>(() => _i129.PdfServiceImpl());
     gh.lazySingleton<_i705.CacheStore>(
       () => _i705.SharedPrefsCacheStore(gh<_i460.SharedPreferences>()),
@@ -108,6 +106,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i967.ThemeCubit>(
       () => _i967.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i538.ErrorCubit>(
+      () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
+    );
+    gh.lazySingleton<_i666.SecureStorageService>(
+      () => _i666.SecureStorageService(gh<_i727.CipherService>()),
+    );
+    gh.lazySingleton<_i164.AuthInterceptor>(
+      () => _i164.AuthInterceptor(gh<_i666.SecureStorageService>()),
+    );
     gh.lazySingleton<_i823.TokenInterceptor>(
       () => _i823.TokenInterceptor(
         gh<_i666.SecureStorageService>(),
@@ -115,12 +122,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i599.TokenRefresher>(),
         gh<_i361.Dio>(instanceName: 'bare'),
       ),
-    );
-    gh.lazySingleton<_i538.ErrorCubit>(
-      () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
-    );
-    gh.lazySingleton<_i164.AuthInterceptor>(
-      () => _i164.AuthInterceptor(gh<_i666.SecureStorageService>()),
     );
     gh.lazySingleton<_i667.DioClient>(
       () => registerModule.dioClient(

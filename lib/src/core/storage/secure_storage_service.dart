@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
-import 'package:reqres_in/src/core/crypto/rust_crypto_service.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
+import 'package:reqres_in/src/core/storage/cipher_service.dart';
 
 const _tag = 'SecureStorageService';
 
@@ -26,9 +26,10 @@ class SecureStorageService {
     aOptions: AndroidOptions(resetOnError: true),
   );
 
-  // Mã hoá thêm 1 lớp AES-256-GCM (native, viết bằng Rust) trước khi lưu,
-  // để dữ liệu vẫn an toàn ngay cả khi secure storage của OS bị xâm phạm.
-  final RustCryptoService _cryptoService;
+  // Mã hoá thêm 1 lớp trước khi lưu (repo này: AES-256-GCM ở Rust, xem
+  // kits/rust_crypto), để dữ liệu vẫn an toàn ngay cả khi secure storage của
+  // OS bị xâm phạm.
+  final CipherService _cryptoService;
 
   // --- User Token ---
   Future<void> saveUserToken(String token) async {

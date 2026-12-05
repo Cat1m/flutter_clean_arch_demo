@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:reqres_in/src/core/crypto/pin_lock_service.dart';
+import 'package:reqres_in/src/kits/rust_crypto/pin_lock_service.dart';
 import 'package:reqres_in/src/rust/frb_generated.dart';
 
 void main() {

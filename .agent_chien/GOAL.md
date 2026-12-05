@@ -14,7 +14,7 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [x] Phase 0: tổ chức lại folder (app/ · features/ · kits/ · core/), mỗi feature một client, CATALOG. (branch refactor/phase-0-layout)
 - [x] Phase 1: sensors — `.gitattributes`, `tool/check_layers.dart`, hooks, CI. (plan phase-0/1 đã duyệt 2026-12-04)
 - [x] `core/storage` bỏ phụ thuộc `LoginResponse` của auth: lưu token/user dạng primitive. Cần test `SecureStorageService` trước.
-- [ ] Tách `core/crypto` (Rust) thành kit: cần interface `CipherService` trong core để `core/storage` không gọi thẳng Rust.
+- [x] Tách `core/crypto` (Rust) thành kit: cần interface `CipherService` trong core để `core/storage` không gọi thẳng Rust.
 - [x] Gắn tag `network` cho test badssl.com trong `test/core/network/dio_client_test.dart` (gọi mạng thật, fail chập chờn).
 - [x] Review + sửa `core/network`: 10 lỗi + 6 nit. (PR #4–#9, merge commit cuối ce280bc, 2026-12-05)
 - [ ] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
