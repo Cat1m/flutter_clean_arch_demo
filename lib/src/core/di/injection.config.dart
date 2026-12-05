@@ -48,6 +48,7 @@ import '../error/error_event_service.dart' as _i860;
 import '../network/cache_store.dart' as _i705;
 import '../network/dio_client.dart' as _i667;
 import '../network/network_service.dart' as _i1025;
+import '../storage/cipher_service.dart' as _i727;
 import '../storage/secure_storage_service.dart' as _i666;
 import '../storage/settings_service.dart' as _i112;
 import '../ui/theme/theme_cubit.dart' as _i967;
@@ -75,7 +76,7 @@ extension GetItInjectableX on _i174.GetIt {
       dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i558.PinLockService>(() => _i558.PinLockService());
-    gh.lazySingleton<_i493.RustCryptoService>(() => _i493.RustCryptoService());
+    gh.lazySingleton<_i727.CipherService>(() => _i493.RustCryptoService());
     gh.lazySingleton<_i563.TranslationService>(
       () => _i774.FirebaseAiTranslationService(),
     );
@@ -109,7 +110,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
     );
     gh.lazySingleton<_i666.SecureStorageService>(
-      () => _i666.SecureStorageService(gh<_i493.RustCryptoService>()),
+      () => _i666.SecureStorageService(gh<_i727.CipherService>()),
     );
     gh.lazySingleton<_i164.AuthInterceptor>(
       () => _i164.AuthInterceptor(gh<_i666.SecureStorageService>()),

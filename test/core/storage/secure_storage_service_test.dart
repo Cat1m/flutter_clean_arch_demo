@@ -1,13 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:reqres_in/src/kits/rust_crypto/rust_crypto_service.dart';
+import 'package:reqres_in/src/core/storage/cipher_service.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
-class _MockCrypto extends Mock implements RustCryptoService {}
+class _MockCrypto extends Mock implements CipherService {}
 
 /// "Mã hoá" giả: thêm tiền tố để thấy giá trị lưu xuống khác plaintext,
-/// không cần thư viện Rust native trong unit test.
+/// không cần bản cài đặt thật (Rust) trong unit test.
 const _prefix = 'enc:';
 
 void main() {
