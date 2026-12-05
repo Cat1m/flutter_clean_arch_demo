@@ -95,7 +95,7 @@ mixin BaseRepository {
     // Thành công: lưu cache và trả data
     if (apiResult.isRight()) {
       final data = (apiResult as Right<Failure, T>).value;
-      await _saveToCache(cacheStore, cacheKey, toJson(data), ttl);
+      await _saveToCache(cacheStore, cacheKey, () => toJson(data), ttl);
       return apiResult;
     }
 
@@ -146,12 +146,14 @@ mixin BaseRepository {
     // API thành công → lưu cache
     if (apiResult.isRight()) {
       final data = (apiResult as Right<Failure, T>).value;
-      await _saveToCache(cacheStore, cacheKey, toJson(data), ttl);
+      await _saveToCache(cacheStore, cacheKey, () => toJson(data), ttl);
       return apiResult;
     }
 
-    // API fail → thử trả cache cũ (dù hết hạn) làm fallback
-    if (cached != null) {
+    // API fail vì lỗi tạm thời → trả cache cũ (dù hết hạn) làm fallback.
+    // 401/404... thì không: cache cũ sẽ che mất lỗi thật.
+    final failure = (apiResult as Left<Failure, T>).value;
+    if (cached != null && _isTransient(failure)) {
       final staleData = _tryParse(cached.data, fromJson);
       if (staleData != null) return Right(staleData);
     }
@@ -217,7 +219,7 @@ mixin BaseRepository {
 
     if (apiResult.isRight()) {
       final data = (apiResult as Right<Failure, T>).value;
-      await _saveToCache(cacheStore, cacheKey, toJson(data), ttl);
+      await _saveToCache(cacheStore, cacheKey, () => toJson(data), ttl);
     }
 
     return apiResult;
@@ -258,16 +260,35 @@ mixin BaseRepository {
     return UnknownFailure('Unexpected error: $error', errorObject: error);
   }
 
-  /// Lưu data vào cache store
+  /// Lưu data vào cache store. Cache chỉ là phần phụ: lỗi khi serialize hay
+  /// ghi thì log rồi bỏ qua, không được làm hỏng kết quả API đã có.
   Future<void> _saveToCache(
     CacheStore store,
     String key,
-    String jsonData,
+    String Function() toJson,
     Duration ttl,
-  ) => store.put(
-    key,
-    CacheEntry(data: jsonData, cachedAt: DateTime.now(), ttl: ttl),
-  );
+  ) async {
+    try {
+      await store.put(
+        key,
+        CacheEntry(data: toJson(), cachedAt: DateTime.now(), ttl: ttl),
+      );
+    } catch (e, st) {
+      AppLogger.error(
+        'Cache write failed for key=$key',
+        tag: 'BaseRepository',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
+
+  /// Lỗi có thể tự hết (mất mạng, server lỗi) → đáng dùng cache cũ thay thế.
+  bool _isTransient(Failure failure) => switch (failure) {
+    ConnectionFailure() => true,
+    ServerFailure(statusCode: final code?) when code >= 500 => true,
+    _ => false,
+  };
 
   /// Đọc và parse cache, trả Either hoặc null nếu không có/corrupted
   Future<Either<Failure, T>?> _readFromCache<T>(
@@ -303,7 +324,7 @@ mixin BaseRepository {
   }) async {
     try {
       final data = await apiCall();
-      await _saveToCache(cacheStore, cacheKey, toJson(data), ttl);
+      await _saveToCache(cacheStore, cacheKey, () => toJson(data), ttl);
       onRevalidated?.call(data);
     } catch (e) {
       // Caller đã có stale data, chỉ log để debug
