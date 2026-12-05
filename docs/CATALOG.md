@@ -14,7 +14,7 @@ Model có thể đề xuất version mới hơn; giữ version dưới đây tr�
 | Phần | Đường dẫn | Làm gì | Package chính | Phụ thuộc trong repo | Tài liệu |
 |---|---|---|---|---|---|
 | Network | `core/network/` | `DioClient` + interceptor (Auth → Token → Logger → Error), `Failure` sealed, `BaseRepository` (safeApiCall + 3 chiến lược cache) | `dio ^5.9.0`, `dartz`, `connectivity_plus ^7.0.0` | `core/error` | doc comment trong code |
-| Auth (token) | `core/auth/` | `@noAuth`/`@userToken`, `TokenInterceptor` 401 → refresh → retry | `dio` | `core/network`, `core/storage`, `core/error`, `core/logging` | `CLAUDE.md` |
+| Auth (token) | `core/auth/` | `@noAuth`/`@userToken`, `TokenInterceptor` 401 → refresh → retry (nhiều 401 cùng lúc chỉ refresh một lần) | `dio` | `core/network`, `core/storage`, `core/error`, `core/logging`; ⚠️ app phải đăng ký một `TokenRefresher` theo API refresh của backend (mẫu: `features/auth/repository/auth_token_refresher.dart`) | `core/auth/token_refresher.dart`, `CLAUDE.md` |
 | Error Bus | `core/error/` | Lỗi xuyên app (offline, hết phiên, 5xx) → `ErrorCubit` (lọc trùng 3s) → `GlobalErrorListener` | `flutter_bloc ^9.1.1` | `core/network`, `core/navigation`, `core/di` | `docs/plans/2026-03-19-core-error-bus.md` |
 | Logging | `core/logging/` | `AppLogger`, điểm log duy nhất | — | — | `core/logging/README.md` |
 | Storage | `core/storage/` | `SecureStorageService` (token, mã hoá bằng Rust), `SettingsService` | `flutter_secure_storage ^9.2.4`, `shared_preferences ^2.5.3` | `core/crypto`, `core/logging`, ⚠️ model `LoginResponse` của auth (nợ kỹ thuật) | — |

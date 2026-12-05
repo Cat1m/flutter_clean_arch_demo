@@ -58,7 +58,7 @@ Known exceptions: `home` composes other features' presentation; `core/storage` s
 
 - **`di/`** — GetIt + Injectable. Everything registered via annotations; `register_module.dart` only wires third-party and network objects. Access with `getIt<T>()`.
 - **`network/`** — Dio client with interceptor chain (order matters): Auth → Token → Logger → Error. `Failure` is a sealed class hierarchy (`ServerFailure`, `ConnectionFailure`, `AuthFailure`, `CacheFailure`, `UnknownFailure`).
-- **`auth/`** — Bearer token auth. `TokenInterceptor` handles 401→refresh→retry with a separate Dio instance to avoid loops. Session expiration goes through the Error Bus (fatal `AuthFailure`), which `LoginCubit` listens to.
+- **`auth/`** — Bearer token auth. `TokenInterceptor` handles 401→refresh→retry; the backend's refresh API sits behind the `TokenRefresher` interface (implemented by `features/auth` as `AuthTokenRefresher`). Refresh and retry run on the `@Named('bare')` Dio (no interceptors) to avoid loops and a `QueuedInterceptor` deadlock; concurrent 401s refresh once. Session expiration goes through the Error Bus (fatal `AuthFailure`), which `LoginCubit` listens to.
 - **`error/`** — App-wide Error Bus: `ErrorEventService` stream → `ErrorCubit` (dedups same failure type within 3s) → `GlobalErrorListener` maps severity to UI (snackbar/dialog/redirect). Cross-cutting errors (offline, session expired, 5xx) go here; business errors stay in feature cubits. Design: `docs/plans/2026-03-19-core-error-bus.md`.
 - **`logging/`** — `AppLogger`, the single logging entry point (no `print`/`debugPrint`).
 - **`navigation/`** — Router helpers: `StreamListenable` (lets GoRouter listen to `LoginCubit`), `CustomDialogPage`, `rootNavigatorKey`. The routes themselves live in `app/router/`.

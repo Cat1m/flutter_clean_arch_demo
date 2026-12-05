@@ -60,8 +60,8 @@ Map<String, dynamic> _$RefreshRequestToJson(_RefreshRequest instance) =>
 
 _RefreshResponse _$RefreshResponseFromJson(Map<String, dynamic> json) =>
     _RefreshResponse(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
+      accessToken: json['accessToken'] as String?,
+      refreshToken: json['refreshToken'] as String?,
     );
 
 Map<String, dynamic> _$RefreshResponseToJson(_RefreshResponse instance) =>
