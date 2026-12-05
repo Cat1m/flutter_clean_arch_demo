@@ -47,6 +47,10 @@ class _LoginViewState extends State<LoginView> {
       appBar: AppBar(title: const Text('Login')),
       body: BlocConsumer<LoginCubit, AuthState>(
         listener: (context, state) {
+          // Lần đăng nhập mới bắt đầu → lỗi của lần trước không còn đúng nữa.
+          if (state is AuthLoading) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          }
           if (state is AuthFailure) {
             // Ẩn phím khi có lỗi để user nhìn thấy SnackBar rõ hơn
             context.hideKeyboard();
@@ -70,6 +74,9 @@ class _LoginViewState extends State<LoginView> {
                 // ✅ Dùng context.colors.error từ Core UI
                 backgroundColor: context.colors.error,
                 behavior: SnackBarBehavior.floating,
+                // Có action thì Flutter mặc định persist = true (không tự tắt):
+                // snackbar sẽ đứng mãi, kể cả khi mạng đã có lại.
+                persist: false,
                 action: SnackBarAction(
                   label: state.failure.actionText.toUpperCase(),
                   textColor: Colors.white,
