@@ -16,6 +16,15 @@ class _Keys {
   static const String totalPages = 'total_pages';
 }
 
+/// Đọc số nguyên chịu lỗi: server có thể trả `"200"` hay `42.0` thay vì `int`.
+/// Giá trị không đọc được trả null thay vì ném `TypeError` lúc parse.
+int? _readInt(Object? value) => switch (value) {
+  final int v => v,
+  final num v => v.toInt(),
+  final String v => int.tryParse(v.trim()),
+  _ => null,
+};
+
 /// ✉️ ENVELOPE (Phong bì đơn)
 /// Cấu trúc: { "data": {...}, "message": "..." }
 class Envelope<T> {
@@ -33,7 +42,7 @@ class Envelope<T> {
     T Function(Object? json) fromJsonT,
   ) {
     return Envelope<T>(
-      status: json[_Keys.status] as int?,
+      status: _readInt(json[_Keys.status]),
       message: json[_Keys.message] as String?,
       // ✅ Dart 3 Pattern Matching: Xử lý null safety cực gọn
       data: switch (json[_Keys.data]) {
@@ -80,15 +89,15 @@ class ListEnvelope<T> {
     };
 
     return ListEnvelope<T>(
-      status: json[_Keys.status] as int?,
+      status: _readInt(json[_Keys.status]),
       message: json[_Keys.message] as String?,
       data: items,
 
       // Metadata keys
-      total: (json[_Keys.total] as int?) ?? 0,
-      page: (json[_Keys.page] as int?) ?? 1,
-      limit: (json[_Keys.limit] as int?) ?? 10,
-      totalPages: (json[_Keys.totalPages] as int?) ?? 1,
+      total: _readInt(json[_Keys.total]) ?? 0,
+      page: _readInt(json[_Keys.page]) ?? 1,
+      limit: _readInt(json[_Keys.limit]) ?? 10,
+      totalPages: _readInt(json[_Keys.totalPages]) ?? 1,
     );
   }
 }
