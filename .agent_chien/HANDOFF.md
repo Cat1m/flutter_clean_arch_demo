@@ -1,31 +1,38 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-05 · branch: main · commit: 4413cce (merge PR #2)
+Ngày: 2026-12-05 · branch: main · commit: ce280bc (merge PR #9)
 
 ## Đã xong
-- Phase 0 + Phase 1 đã merge vào main qua PR #1; branch refactor/phase-0-layout và chore/phase-1-sensors đã xoá.
-  - Phase 0: 4 tầng app/ · features/ · kits/ · core/; mỗi feature một Retrofit client tự đăng ký DI;
-    kits pdf + ai_translation có README "Port sang app mới"; docs/CATALOG.md.
-  - Phase 1: tool/check_layers.dart (+ allowlist 3 ngoại lệ), hook pre/post/stop, CI 3 job, .gitattributes.
-- CI trên GitHub xanh: analyze + check_layers + test, cargo test, build APK debug arm64.
-- Emulator (flutter_emulator, API 35): login → home (quote) → profile → PDF → benchmark Rust → logout đều chạy;
-  4 file integration test xanh (simple_test đã sửa để gọi thẳng greet() thay vì tìm text UI template cũ).
-- Benchmark fib(32) trên emulator (x86, API 35), 2026-12-05:
-  - Debug: Dart 90.27 ms, Rust 95.75 ms (Dart nhanh hơn 1.1x).
-  - Release (`flutter run --release`), 3 lần: Dart 25.6–30.3 ms, Rust 8.2–11.3 ms (Rust nhanh hơn 2.4–3.1x).
-  - Đúng với lesson 2026-07-08: số đo ở bản debug không phản ánh hiệu năng Rust. Emulator dao động; muốn số chuẩn thì đo máy thật.
+- Review + sửa `core/network` (và `core/auth` liên quan): 10 lỗi + 6 nit, qua PR #4–#9, CI xanh cả 3 job mỗi PR.
+  - #4 phục hồi khi offline (circuit breaker 5s, half-open), 403 ≠ hết phiên, refresh qua Dio `bare`.
+  - #5 snackbar lỗi login tự tắt. #6 `TokenRefresher` (core) + nhiều 401 chỉ refresh 1 lần.
+  - #7 `ConnectionFailure.kind` (timeout ≠ offline), `CancelledFailure`, lọc body lỗi HTML/dài.
+  - #8 retry chỉ method idempotent (`@retryable` cho POST), `Retry-After`, emit Error Bus 1 lần; cache best-effort, SWR theo TTL, xoá cache khi login/logout.
+  - #9 nit: `Envelope` đọc số chịu lỗi, bỏ `Failure.is*`/`copyWith` chung, log qua `AppLogger` (+ test chặn `dart:developer`),
+    `LoggerInterceptor` che password/token, race `checkConnectivity`, xoá `AuthType.apiKey`.
+- Test: 75 → 141 (`flutter test --dart-define=SKIP_INTEGRATION=true`). Helper `test/helpers/fake_server.dart` (Dio adapter giả).
+- Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
+- Benchmark fib(32) emulator 2026-12-05: debug Dart 90 ms / Rust 96 ms; release Dart 26–30 ms / Rust 8–11 ms.
 
 ## Đang dở
+- `CLAUDE.md` có 2 dòng chưa commit (lệnh `git grep` liệt kê endpoint). User nói "để sau" — đừng commit khi chưa hỏi.
 
 ## Bước tiếp
-- Nợ trong GOAL.md: `core/storage` bỏ phụ thuộc `LoginResponse`; tách `core/crypto` thành kit (cần `CipherService`).
-- `flutter run` cảnh báo AGP 8.11.1 và Kotlin 2.2.20 sắp hết hỗ trợ (đề nghị AGP ≥ 9.0.1, Kotlin ≥ 2.3.20).
-  AGP 9 phải migrate tay (built-in Kotlin, newDsl); nên làm riêng, có CI kiểm build.
+- Chưa verify trên thiết bị: kịch bản timeout (emulator không làm chậm mạng được) và refresh token thật
+  (token DummyJSON sống 60 phút; đổi `expiresInMins` nhỏ khi login để thử).
+- Retry và cache có test nhưng chưa feature nào dùng (CATALOG ghi rõ).
+- Nợ trong GOAL.md: `core/storage` bỏ `LoginResponse`; tách `core/crypto` thành kit (cần `CipherService`).
+- AGP 8.11.1 / Kotlin 2.2.20 sắp hết hỗ trợ (đề nghị AGP ≥ 9.0.1, Kotlin ≥ 2.3.20); AGP 9 migrate tay, làm riêng.
 
 ## Đã thử mà không được
 - Test Play Integrity bằng APK sideload (`adb install`): App Check trả 403. Phải cài qua kênh Play. (từ commit ff1da98)
-- Hook gọi bằng `dart run` tốn ~2.2s/lần vì chạy build hooks của native assets → dùng `dart <file>` (~1.4s).
-- CI: kiểm file generated bằng `git status` toàn repo bị fail vì `flutter pub get` trên Linux sinh lại
-  GeneratedPluginRegistrant của macos → chỉ kiểm `lib/`. `flutter analyze` trên CI quét cả `rust_builder/`
-  (cargokit vendored, chưa pub get) → đã exclude trong analysis_options.yaml.
-- Emulator kẹt ở `offline` khi nạp snapshot → cold boot `-no-snapshot-load`; spam lỗi `dsound` → chạy `-no-audio`.
+- Hook gọi bằng `dart run` tốn ~2.2s/lần → dùng `dart <file>` (~1.4s).
+- CI: kiểm generated bằng `git status` toàn repo fail (GeneratedPluginRegistrant macos) → chỉ kiểm `lib/`;
+  `rust_builder/` exclude khỏi analyze.
+- Emulator kẹt `offline` khi nạp snapshot → `-no-snapshot-load`; spam `dsound` → `-no-audio`.
+- Giả lập mất mạng: `adb emu network delay/speed` không có tác dụng → Private DNS `dns.invalid`
+  (`settings put global private_dns_mode hostname` + `private_dns_specifier dns.invalid`), xong `settings delete` để trả lại.
+- `dart format lib/src/core test/core` kéo theo file không liên quan vào commit → chỉ format file vừa sửa.
+- `gh pr merge --delete-branch` không về được main khi `CLAUDE.md` đang sửa → `git stash push CLAUDE.md` trước, `stash pop` sau.
+- `dev.log`/`AppLogger` không hiện ở stdout của `flutter run` → xem bằng DevTools Logging, hoặc test với sink giả.
+- Widget test có spinner: `pumpAndSettle` timeout, `pump(1s)` một lần không chạy animation → lặp `pump(100ms)`.
