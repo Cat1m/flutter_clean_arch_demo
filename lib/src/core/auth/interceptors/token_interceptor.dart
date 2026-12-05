@@ -14,92 +14,96 @@ class TokenInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
   final ErrorEventService _errorEventService;
 
-  TokenInterceptor(this._storageService, this._errorEventService);
+  /// Dio không interceptor: gọi refresh và retry không lọt lại vào chính
+  /// TokenInterceptor (tránh vòng lặp), nhưng giữ timeout + certificate.
+  final Dio _bareDio;
 
+  TokenInterceptor(
+    this._storageService,
+    this._errorEventService,
+    @Named('bare') this._bareDio,
+  );
+
+  /// Status của lời gọi refresh nghĩa là refresh token không còn dùng được.
+  static const _refreshRejectedCodes = {400, 401, 403};
+
+  /// Gặp 401 thì refresh rồi retry request gốc.
+  ///
+  /// Chỉ báo hết phiên khi chính lời gọi refresh bị từ chối hoặc không trả
+  /// accessToken. Mất mạng, 5xx, hay request retry lỗi thì giữ phiên và
+  /// chuyển lỗi thật đi tiếp để ErrorInterceptor phân loại.
   @override
   Future<void> onError(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    // Chỉ xử lý khi lỗi là 401 Unauthorized
-    if (err.response?.statusCode == 401) {
-      AppLogger.debug(
-        '🔒 Detected 401 Error. Checking refresh token...',
-        tag: 'TokenInterceptor',
+    // Các lỗi khác (404, 500...) cho đi qua
+    if (err.response?.statusCode != 401) return handler.next(err);
+
+    AppLogger.debug(
+      '🔒 Detected 401 Error. Checking refresh token...',
+      tag: 'TokenInterceptor',
+    );
+
+    final refreshToken = await _storageService.getRefreshToken();
+
+    // 1. Không có refresh token → hết phiên
+    if (refreshToken == null) {
+      _notifySessionExpired();
+      return handler.next(err);
+    }
+
+    // 2. Gọi API Refresh (Hardcode path '/auth/refresh' vì đây là logic cốt lõi của Auth)
+    AppLogger.debug('🔄 Refreshing token...', tag: 'TokenInterceptor');
+    final Response<dynamic> response;
+    try {
+      response = await _bareDio.post<dynamic>(
+        '/auth/refresh',
+        data: {'refreshToken': refreshToken},
       );
-
-      final refreshToken = await _storageService.getRefreshToken();
-
-      // 1. Nếu không có refresh token -> Notify session expired qua Error Bus
-      if (refreshToken == null) {
-        _notifySessionExpired();
-        return handler.next(err); // Chuyền lỗi đi tiếp
-      }
-
-      try {
-        // 2. Tạo một Dio mới hoàn toàn để gọi Refresh
-        // Lý do: Để tránh dính các interceptor cũ (đặc biệt là chính TokenInterceptor này)
-        // gây ra vòng lặp vô tận.
-        final refreshDio = Dio(
-          BaseOptions(
-            baseUrl:
-                err.requestOptions.baseUrl, // Dùng lại baseUrl của request lỗi
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          ),
-        );
-
-        // Gọi API Refresh (Hardcode path '/auth/refresh' vì đây là logic cốt lõi của Auth)
-        AppLogger.debug('🔄 Refreshing token...', tag: 'TokenInterceptor');
-
-        final response = await refreshDio.post(
-          '/auth/refresh',
-          data: {'refreshToken': refreshToken},
-        );
-
-        if (response.statusCode == 200 || response.statusCode == 201) {
-          // 3. Parse kết quả
-          final responseData = response.data as Map<String, dynamic>;
-          final newAccessToken = responseData['accessToken'] as String?;
-          final newRefreshToken = responseData['refreshToken'] as String?;
-
-          // 4. Lưu lại vào Storage
-          if (newAccessToken != null) {
-            await _storageService.saveUserToken(newAccessToken);
-          }
-          if (newRefreshToken != null) {
-            await _storageService.saveRefreshToken(newRefreshToken);
-          }
-
-          AppLogger.debug(
-            '✅ Refresh Success! Retrying original request...',
-            tag: 'TokenInterceptor',
-          );
-
-          // 5. Retry lại request gốc với token mới
-          final opts = err.requestOptions;
-          opts.headers['Authorization'] = 'Bearer $newAccessToken';
-
-          final retryDio = Dio(BaseOptions(baseUrl: opts.baseUrl));
-          final clonedRequest = await retryDio.fetch(opts);
-
-          return handler.resolve(clonedRequest);
-        } else {
-          // Server trả về không phải 200 (refresh token cũng hết hạn)
-          _notifySessionExpired();
-          return handler.next(err);
-        }
-      } catch (e) {
-        // Lỗi khi gọi API refresh (mất mạng, server die...)
-        AppLogger.error('❌ Refresh Failed', tag: 'TokenInterceptor', error: e);
+    } on DioException catch (e) {
+      if (_refreshRejectedCodes.contains(e.response?.statusCode)) {
         _notifySessionExpired();
         return handler.next(err);
       }
+      // Mất mạng / server lỗi: phiên có thể vẫn còn, user thử lại sau.
+      AppLogger.error('❌ Refresh Failed', tag: 'TokenInterceptor', error: e);
+      return handler.next(e.copyWith(requestOptions: err.requestOptions));
     }
 
-    // Các lỗi khác (404, 500...) cho đi qua
-    return handler.next(err);
+    // 3. Parse kết quả: thiếu accessToken thì không retry với "Bearer null"
+    final String newAccessToken;
+    switch (response.data) {
+      case {'accessToken': final String token} when token.isNotEmpty:
+        newAccessToken = token;
+      default:
+        AppLogger.error(
+          '❌ Refresh response has no accessToken',
+          tag: 'TokenInterceptor',
+        );
+        _notifySessionExpired();
+        return handler.next(err);
+    }
+
+    // 4. Lưu lại vào Storage
+    await _storageService.saveUserToken(newAccessToken);
+    if (response.data case {'refreshToken': final String newRefreshToken}) {
+      await _storageService.saveRefreshToken(newRefreshToken);
+    }
+
+    // 5. Retry lại request gốc với token mới. Retry lỗi (vd 500) là lỗi của
+    // request đó, không phải hết phiên → chuyển đi tiếp.
+    AppLogger.debug(
+      '✅ Refresh Success! Retrying original request...',
+      tag: 'TokenInterceptor',
+    );
+    final opts = err.requestOptions;
+    opts.headers['Authorization'] = 'Bearer $newAccessToken';
+    try {
+      return handler.resolve(await _bareDio.fetch<dynamic>(opts));
+    } on DioException catch (e) {
+      return handler.next(e);
+    }
   }
 
   /// Emit fatal AuthFailure lên Error Bus.

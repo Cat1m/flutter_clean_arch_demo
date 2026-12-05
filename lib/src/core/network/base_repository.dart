@@ -6,6 +6,7 @@ import 'dart:developer' as dev;
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/cache_store.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 
@@ -40,8 +41,8 @@ mixin BaseRepository {
       return Right(data);
     } on DioException catch (e) {
       return Left(_mapDioException(e));
-    } catch (e) {
-      return Left(UnknownFailure('Unexpected error: $e'));
+    } catch (e, st) {
+      return Left(_unexpectedFailure(e, st));
     }
   }
 
@@ -63,8 +64,8 @@ mixin BaseRepository {
       return Right(mapper(data));
     } on DioException catch (e) {
       return Left(_mapDioException(e));
-    } catch (e) {
-      return Left(UnknownFailure('Unexpected error: $e'));
+    } catch (e, st) {
+      return Left(_unexpectedFailure(e, st));
     }
   }
 
@@ -197,14 +198,16 @@ mixin BaseRepository {
 
       if (cachedData != null) {
         // Trả cache ngay, revalidate ngầm (fire-and-forget)
-        unawaited(_revalidateInBackground(
-          apiCall: apiCall,
-          cacheStore: cacheStore,
-          cacheKey: cacheKey,
-          toJson: toJson,
-          ttl: ttl,
-          onRevalidated: onRevalidated,
-        ));
+        unawaited(
+          _revalidateInBackground(
+            apiCall: apiCall,
+            cacheStore: cacheStore,
+            cacheKey: cacheKey,
+            toJson: toJson,
+            ttl: ttl,
+            onRevalidated: onRevalidated,
+          ),
+        );
         return Right(cachedData);
       }
     }
@@ -243,17 +246,28 @@ mixin BaseRepository {
     return ServerFailure(e.message ?? 'Server error');
   }
 
+  /// Lỗi ngoài Dio (thường là parse JSON khi server đổi schema): log kèm
+  /// stack trace và giữ lỗi gốc trong [UnknownFailure.errorObject] để debug.
+  UnknownFailure _unexpectedFailure(Object error, StackTrace stackTrace) {
+    AppLogger.error(
+      'Unexpected error in repository call',
+      tag: 'BaseRepository',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return UnknownFailure('Unexpected error: $error', errorObject: error);
+  }
+
   /// Lưu data vào cache store
   Future<void> _saveToCache(
     CacheStore store,
     String key,
     String jsonData,
     Duration ttl,
-  ) =>
-      store.put(
-        key,
-        CacheEntry(data: jsonData, cachedAt: DateTime.now(), ttl: ttl),
-      );
+  ) => store.put(
+    key,
+    CacheEntry(data: jsonData, cachedAt: DateTime.now(), ttl: ttl),
+  );
 
   /// Đọc và parse cache, trả Either hoặc null nếu không có/corrupted
   Future<Either<Failure, T>?> _readFromCache<T>(

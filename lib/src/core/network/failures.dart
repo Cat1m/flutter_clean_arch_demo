@@ -106,7 +106,6 @@ class AuthFailure extends Failure {
 
   // ✅ Predefined auth failures
   static const unauthorized = AuthFailure('Unauthorized', statusCode: 401);
-  static const forbidden = AuthFailure('Forbidden', statusCode: 403);
   static const tokenExpired = AuthFailure('Token expired', statusCode: 401);
   static const invalidCredentials = AuthFailure('Invalid credentials');
 }

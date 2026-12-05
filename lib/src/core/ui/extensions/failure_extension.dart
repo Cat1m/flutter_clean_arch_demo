@@ -20,13 +20,13 @@ extension FailureExtension on Failure {
       // Auth Failures
       AuthFailure(statusCode: 401) =>
         'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-      AuthFailure(statusCode: 403) =>
-        'Bạn không có quyền truy cập tài nguyên này.',
       AuthFailure() => 'Lỗi xác thực. Vui lòng đăng nhập lại.',
 
       // Server Failures
       ServerFailure(statusCode: 400, message: final msg) =>
         'Dữ liệu không hợp lệ: $msg',
+      ServerFailure(statusCode: 403) =>
+        'Bạn không có quyền truy cập tài nguyên này.',
       ServerFailure(statusCode: 404) => 'Không tìm thấy dữ liệu yêu cầu.',
       ServerFailure(statusCode: 422, message: final msg) =>
         'Dữ liệu không đúng định dạng: $msg',
@@ -100,8 +100,6 @@ extension FailureExtension on Failure {
   /// Có nên logout user không?
   bool get shouldLogout {
     return switch (this) {
-      AuthFailure(statusCode: 401) => true,
-      AuthFailure(statusCode: 403) => false, // 403 không logout
       AuthFailure() => true,
       _ => false,
     };
