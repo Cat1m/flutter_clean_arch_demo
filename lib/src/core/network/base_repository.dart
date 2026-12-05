@@ -165,12 +165,16 @@ mixin BaseRepository {
   // Strategy 3: Stale-while-revalidate
   // ---------------------------------------------------------------------------
 
-  /// Trả cache ngay lập tức, đồng thời gọi API ngầm để cập nhật.
+  /// Trả cache ngay lập tức; cache đã quá [ttl] thì gọi API ngầm để cập nhật.
   ///
-  /// Flow:
-  /// 1. Có cache → trả cache ngay (user thấy data tức thì, không loading)
+  /// Flow (theo nghĩa stale-while-revalidate của HTTP):
+  /// 1. Cache còn hạn → trả cache, không gọi API
+  /// 2. Cache quá hạn → trả cache ngay (user thấy data tức thì, không loading)
   ///    → gọi API ngầm → thành công → update cache + gọi [onRevalidated]
-  /// 2. Không có cache → gọi API đồng bộ (flow bình thường)
+  /// 3. Không có cache → gọi API đồng bộ (flow bình thường)
+  ///
+  /// [onRevalidated] có thể chạy sau khi cubit đã đóng: kiểm `isClosed`
+  /// trước khi emit.
   ///
   /// [onRevalidated] callback để Cubit emit state mới khi có data fresh:
   /// ```dart
@@ -199,7 +203,9 @@ mixin BaseRepository {
       final cachedData = _tryParse(cached.data, fromJson);
 
       if (cachedData != null) {
-        // Trả cache ngay, revalidate ngầm (fire-and-forget)
+        if (!cached.isExpired) return Right(cachedData);
+
+        // Cache quá hạn: trả ngay, revalidate ngầm (fire-and-forget)
         unawaited(
           _revalidateInBackground(
             apiCall: apiCall,

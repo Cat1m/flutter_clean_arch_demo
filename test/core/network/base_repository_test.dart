@@ -145,5 +145,70 @@ void main() {
 
       expect(result, const Right<Failure, String>('old'));
     });
+
+    group('stale-while-revalidate', () {
+      late InMemoryCacheStore store;
+      late int apiCalls;
+      String? revalidated;
+
+      setUp(() {
+        store = InMemoryCacheStore();
+        apiCalls = 0;
+        revalidated = null;
+      });
+
+      Future<Either<Failure, String>> swr() =>
+          repo.staleWhileRevalidate<String>(
+            apiCall: () async {
+              apiCalls++;
+              return 'fresh';
+            },
+            cacheStore: store,
+            cacheKey: 'k',
+            toJson: toJson,
+            fromJson: fromJson,
+            ttl: const Duration(minutes: 30),
+            onRevalidated: (data) => revalidated = data,
+          );
+
+      test('fresh cache is returned without calling the API', () async {
+        await store.put(
+          'k',
+          entry(
+            'old',
+            age: const Duration(minutes: 1),
+            ttl: const Duration(minutes: 30),
+          ),
+        );
+
+        final result = await swr();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(result, const Right<Failure, String>('old'));
+        expect(apiCalls, 0, reason: 'cache còn hạn thì không cần gọi API');
+      });
+
+      test(
+        'stale cache is returned and revalidated in the background',
+        () async {
+          await store.put(
+            'k',
+            entry(
+              'old',
+              age: const Duration(hours: 1),
+              ttl: const Duration(minutes: 30),
+            ),
+          );
+
+          final result = await swr();
+          await Future<void>.delayed(Duration.zero);
+
+          expect(result, const Right<Failure, String>('old'));
+          expect(apiCalls, 1);
+          expect(revalidated, 'fresh');
+          expect((await store.get('k'))?.data, 'fresh');
+        },
+      );
+    });
   });
 }
