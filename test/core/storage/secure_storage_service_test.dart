@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:reqres_in/src/core/crypto/rust_crypto_service.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
-import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 
 class _MockCrypto extends Mock implements RustCryptoService {}
 
@@ -18,17 +17,8 @@ void main() {
   late SecureStorageService service;
   const raw = FlutterSecureStorage();
 
-  const user = LoginResponse(
-    id: 1,
-    username: 'emilys',
-    email: 'emily@example.com',
-    firstName: 'Emily',
-    lastName: 'Johnson',
-    gender: 'female',
-    image: 'https://example.com/a.png',
-    accessToken: 'access',
-    refreshToken: 'refresh',
-  );
+  // Storage lưu chuỗi mờ: không cần biết đây là JSON của model nào.
+  const userJson = '{"id":1,"username":"emilys"}';
 
   setUp(() {
     // Mock của plugin là static: reset mỗi test để không dính dữ liệu cũ.
@@ -53,9 +43,9 @@ void main() {
   });
 
   test('user data round-trips', () async {
-    await service.saveUserData(user);
+    await service.saveUserJson(userJson);
 
-    expect(await service.getUserData(), user);
+    expect(await service.getUserJson(), userJson);
   });
 
   test('corrupted ciphertext reads as null and removes the key', () async {
@@ -68,7 +58,7 @@ void main() {
   test('clearAllTokens removes token, refresh token and user data', () async {
     await service.saveUserToken('a');
     await service.saveRefreshToken('r');
-    await service.saveUserData(user);
+    await service.saveUserJson(userJson);
 
     await service.clearAllTokens();
 

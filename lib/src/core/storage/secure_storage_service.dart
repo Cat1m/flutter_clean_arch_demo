@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/crypto/rust_crypto_service.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
-import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 
 const _tag = 'SecureStorageService';
 
@@ -52,20 +49,18 @@ class SecureStorageService {
   Future<String?> getRefreshToken() =>
       _readAndDecrypt(_StorageKeys.refreshToken);
 
-  Future<void> saveUserData(LoginResponse response) async {
+  // --- User data ---
+  /// Lưu dữ liệu user đã serialize sẵn (mã hoá trước khi ghi).
+  ///
+  /// Nhận chuỗi chứ không nhận model: core không biết cấu trúc user, feature
+  /// sở hữu model tự encode/decode (vd `AuthRepositoryImpl`).
+  Future<void> saveUserJson(String json) async {
     AppLogger.debug('💾 Lưu user data (đã mã hoá)', tag: _tag);
-    // Chuyển đối tượng LoginResponse thành JSON string rồi mã hoá
-    final jsonString = jsonEncode(response.toJson());
-    final encrypted = await _cryptoService.encrypt(jsonString);
+    final encrypted = await _cryptoService.encrypt(json);
     await _storage.write(key: _StorageKeys.userData, value: encrypted);
   }
 
-  Future<LoginResponse?> getUserData() async {
-    final jsonString = await _readAndDecrypt(_StorageKeys.userData);
-    if (jsonString == null || jsonString.isEmpty) return null;
-    // Chuyển JSON string ngược lại thành đối tượng LoginResponse
-    return LoginResponse.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
-  }
+  Future<String?> getUserJson() => _readAndDecrypt(_StorageKeys.userData);
 
   // Đọc giá trị đã mã hoá và giải mã. Nếu đọc/giải mã thất bại (dữ liệu
   // plaintext còn sót lại từ trước khi có tính năng mã hoá, ciphertext của

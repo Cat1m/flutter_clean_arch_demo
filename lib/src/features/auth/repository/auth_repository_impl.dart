@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -51,7 +53,7 @@ class AuthRepositoryImpl implements AuthRepository {
         // --- PHIÊN ĐĂNG NHẬP "VĨNH VIỄN" ---
         await _storageService.saveUserToken(loginResponse.accessToken);
         await _storageService.saveRefreshToken(loginResponse.refreshToken);
-        await _storageService.saveUserData(loginResponse);
+        await _storageService.saveUserJson(jsonEncode(loginResponse.toJson()));
         await _settingsService.saveRememberMe(true);
       } else {
         // --- PHIÊN ĐĂNG NHẬP "TẠM THỜI" ---
@@ -110,7 +112,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _apiService.verifyToken();
 
       // 2. Lấy data local
-      final userData = await _storageService.getUserData();
+      final userData = _decodeUser(await _storageService.getUserJson());
 
       if (userData != null) {
         return Right(userData);
@@ -141,6 +143,21 @@ class AuthRepositoryImpl implements AuthRepository {
       // Lỗi code Dart (Crash) -> Logout
       await _storageService.clearAllTokens();
       return Left(UnknownFailure('Lỗi hệ thống: $e'));
+    }
+  }
+
+  /// Đọc user đã lưu; null nếu chưa có hoặc dữ liệu hỏng.
+  ///
+  /// Bắt cả `TypeError`: `json_serializable` báo thiếu/sai kiểu field bằng
+  /// lỗi cast, không có exception riêng cho dữ liệu sai.
+  LoginResponse? _decodeUser(String? json) {
+    if (json == null || json.isEmpty) return null;
+    try {
+      return LoginResponse.fromJson(jsonDecode(json) as Map<String, dynamic>);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
     }
   }
 }

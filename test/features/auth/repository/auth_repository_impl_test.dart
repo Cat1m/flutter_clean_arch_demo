@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +45,6 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const LoginRequest(username: '', password: ''));
-    registerFallbackValue(response);
   });
 
   setUp(() {
@@ -62,7 +63,7 @@ void main() {
 
     when(() => storage.saveUserToken(any())).thenAnswer((_) async {});
     when(() => storage.saveRefreshToken(any())).thenAnswer((_) async {});
-    when(() => storage.saveUserData(any())).thenAnswer((_) async {});
+    when(() => storage.saveUserJson(any())).thenAnswer((_) async {});
     when(() => storage.clearAllTokens()).thenAnswer((_) async {});
     when(() => settings.saveRememberMe(any())).thenAnswer((_) async {});
   });
@@ -78,7 +79,9 @@ void main() {
         expect(result, const Right<Failure, LoginResponse>(response));
         verify(() => storage.saveUserToken('access')).called(1);
         verify(() => storage.saveRefreshToken('refresh')).called(1);
-        verify(() => storage.saveUserData(response)).called(1);
+        verify(
+          () => storage.saveUserJson(jsonEncode(response.toJson())),
+        ).called(1);
         verify(() => settings.saveRememberMe(true)).called(1);
       },
     );
@@ -124,11 +127,30 @@ void main() {
     test('token hợp lệ + có user data → trả user data', () async {
       when(() => settings.getRememberMe()).thenReturn(true);
       when(() => api.verifyToken()).thenAnswer((_) async {});
-      when(() => storage.getUserData()).thenAnswer((_) async => response);
+      when(
+        () => storage.getUserJson(),
+      ).thenAnswer((_) async => jsonEncode(response.toJson()));
 
       final result = await repository.checkAuthStatus();
 
       expect(result, const Right<Failure, LoginResponse>(response));
+    });
+
+    test('invalid stored user JSON logs out as invalid user data', () async {
+      when(() => settings.getRememberMe()).thenReturn(true);
+      when(() => api.verifyToken()).thenAnswer((_) async {});
+      // Dữ liệu user thiếu field: LoginResponse.fromJson ném TypeError.
+      when(() => storage.getUserJson()).thenAnswer((_) async => '{"id": 1}');
+
+      final result = await repository.checkAuthStatus();
+
+      expect(
+        result,
+        const Left<Failure, LoginResponse>(
+          AuthFailure('Dữ liệu người dùng không hợp lệ'),
+        ),
+      );
+      verify(() => storage.clearAllTokens()).called(1);
     });
 
     test('AuthFailure (401) → xoá token', () async {
