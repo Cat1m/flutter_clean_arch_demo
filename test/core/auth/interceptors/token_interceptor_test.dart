@@ -44,11 +44,18 @@ void main() {
   late _FakeRefresher refresher;
   late FakeServer server;
   late TokenInterceptor interceptor;
+  late String? storedAccessToken;
 
   setUp(() {
     storage = _MockStorage();
+    storedAccessToken = 'access-1';
+    when(
+      () => storage.getUserToken(),
+    ).thenAnswer((_) async => storedAccessToken);
     when(() => storage.getRefreshToken()).thenAnswer((_) async => 'refresh-1');
-    when(() => storage.saveUserToken(any())).thenAnswer((_) async {});
+    when(() => storage.saveUserToken(any())).thenAnswer((inv) async {
+      storedAccessToken = inv.positionalArguments.single as String;
+    });
     when(() => storage.saveRefreshToken(any())).thenAnswer((_) async {});
 
     errorBus = ErrorEventService();
@@ -64,11 +71,12 @@ void main() {
 
   tearDown(() => errorBus.dispose());
 
-  /// Request /auth/me vừa bị server trả 401.
-  DioException unauthorized() {
+  /// Request /auth/me (gửi kèm [sentToken]) vừa bị server trả 401.
+  DioException unauthorized({String sentToken = 'access-1'}) {
     final options = RequestOptions(
       baseUrl: 'https://api.test',
       path: '/auth/me',
+      headers: {'Authorization': 'Bearer $sentToken'},
     );
     return DioException(
       requestOptions: options,
@@ -77,9 +85,9 @@ void main() {
     );
   }
 
-  Future<_Handler> handle401() async {
+  Future<_Handler> handle401({String sentToken = 'access-1'}) async {
     final handler = _Handler();
-    await interceptor.onError(unauthorized(), handler);
+    await interceptor.onError(unauthorized(sentToken: sentToken), handler);
     await Future<void>.delayed(Duration.zero); // cho errorBus phát event
     return handler;
   }
@@ -159,5 +167,70 @@ void main() {
     final handler = await handle401();
 
     expect(handler.passedOn?.response?.statusCode, 401);
+  });
+
+  group('several requests hit 401 together', () {
+    /// Server chỉ chấp nhận access-2; access-1 đã hết hạn.
+    void acceptOnly(String token, List<String> paths) {
+      for (final path in paths) {
+        server.replyWith(
+          path,
+          (o) => o.headers['Authorization'] == 'Bearer $token'
+              ? (200, {'path': path})
+              : (401, {'message': 'Token Expired!'}),
+        );
+      }
+    }
+
+    test('concurrent 401s refresh only once and both requests succeed', () async {
+      acceptOnly('access-2', ['/auth/me', '/quotes/random']);
+      refresher.answer = () async {
+        // Refresh mất chút thời gian: request thứ hai kịp nhận 401 và xếp hàng.
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return const RefreshSucceeded(accessToken: 'access-2');
+      };
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+        ..httpClientAdapter = server
+        ..interceptors.add(interceptor);
+      final oldToken = Options(headers: {'Authorization': 'Bearer access-1'});
+
+      final responses = await Future.wait([
+        dio.get<dynamic>('/auth/me', options: oldToken),
+        dio.get<dynamic>('/quotes/random', options: oldToken),
+      ]);
+
+      expect(responses.map((r) => r.statusCode), [200, 200]);
+      expect(refresher.calls, 1);
+    });
+
+    test(
+      'queued 401 sent with an outdated token retries without refreshing',
+      () async {
+        storedAccessToken = 'access-2'; // request khác vừa refresh xong
+        acceptOnly('access-2', ['/auth/me']);
+
+        final handler = await handle401(sentToken: 'access-1');
+
+        expect(refresher.calls, 0);
+        expect(handler.resolved?.statusCode, 200);
+        expect(
+          server.requests.last.headers['Authorization'],
+          'Bearer access-2',
+        );
+      },
+    );
+
+    test(
+      'after a rejected refresh, queued 401s do not refresh again',
+      () async {
+        refresher.answer = () async => const RefreshRejected();
+
+        await handle401();
+        final second = await handle401();
+
+        expect(refresher.calls, 1, reason: 'refresh token đó đã bị từ chối');
+        expect(second.passedOn?.response?.statusCode, 401);
+      },
+    );
   });
 }

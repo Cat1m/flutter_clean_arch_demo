@@ -22,6 +22,10 @@ class TokenInterceptor extends QueuedInterceptor {
   /// TokenInterceptor (tránh vòng lặp), nhưng giữ timeout + certificate.
   final Dio _bareDio;
 
+  /// Refresh token server vừa từ chối: các 401 đang xếp hàng sau đó không gọi
+  /// refresh lại với chính token này. Đăng nhập lại sẽ có refresh token khác.
+  String? _rejectedRefreshToken;
+
   TokenInterceptor(
     this._storageService,
     this._errorEventService,
@@ -47,15 +51,29 @@ class TokenInterceptor extends QueuedInterceptor {
       tag: 'TokenInterceptor',
     );
 
+    // 1. Token đã được làm mới trong lúc request này xếp hàng (QueuedInterceptor
+    // xử lý lỗi lần lượt) → retry với token mới, không refresh lần nữa.
+    final currentToken = await _storageService.getUserToken();
+    final sentHeader = err.requestOptions.headers['Authorization'];
+    if (currentToken != null &&
+        sentHeader != null &&
+        sentHeader != 'Bearer $currentToken') {
+      return _retry(err, handler, currentToken);
+    }
+
     final refreshToken = await _storageService.getRefreshToken();
 
-    // 1. Không có refresh token → hết phiên
+    // 2. Không có refresh token → hết phiên
     if (refreshToken == null) {
       _notifySessionExpired();
       return handler.next(err);
     }
 
-    // 2. Gọi refresh qua TokenRefresher (feature auth cài đặt)
+    // 3. Refresh token này vừa bị từ chối cho một request trước → đã báo hết
+    // phiên rồi, không gọi lại server.
+    if (refreshToken == _rejectedRefreshToken) return handler.next(err);
+
+    // 4. Gọi refresh qua TokenRefresher (feature auth cài đặt)
     AppLogger.debug('🔄 Refreshing token...', tag: 'TokenInterceptor');
     final RefreshResult result;
     try {
@@ -75,6 +93,7 @@ class TokenInterceptor extends QueuedInterceptor {
     final String newAccessToken;
     switch (result) {
       case RefreshRejected():
+        _rejectedRefreshToken = refreshToken;
         _notifySessionExpired();
         return handler.next(err);
       case RefreshUnavailable(:final error):
@@ -86,20 +105,28 @@ class TokenInterceptor extends QueuedInterceptor {
         );
         return handler.next(error.copyWith(requestOptions: err.requestOptions));
       case RefreshSucceeded(:final accessToken, refreshToken: final rotated):
-        // 3. Lưu lại vào Storage
+        // 5. Lưu lại vào Storage
         newAccessToken = accessToken;
         await _storageService.saveUserToken(accessToken);
         if (rotated != null) await _storageService.saveRefreshToken(rotated);
     }
 
-    // 4. Retry lại request gốc với token mới. Retry lỗi (vd 500) là lỗi của
-    // request đó, không phải hết phiên → chuyển đi tiếp.
     AppLogger.debug(
       '✅ Refresh Success! Retrying original request...',
       tag: 'TokenInterceptor',
     );
+    return _retry(err, handler, newAccessToken);
+  }
+
+  /// Retry request gốc với [accessToken]. Retry lỗi (vd 500) là lỗi của
+  /// request đó, không phải hết phiên → chuyển đi tiếp.
+  Future<void> _retry(
+    DioException err,
+    ErrorInterceptorHandler handler,
+    String accessToken,
+  ) async {
     final opts = err.requestOptions;
-    opts.headers['Authorization'] = 'Bearer $newAccessToken';
+    opts.headers['Authorization'] = 'Bearer $accessToken';
     try {
       return handler.resolve(await _bareDio.fetch<dynamic>(opts));
     } on DioException catch (e) {
