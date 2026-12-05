@@ -9,6 +9,7 @@
 // coverage:ignore-file
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
 import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:go_router/go_router.dart' as _i583;
@@ -67,16 +68,17 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.prefs,
       preResolve: true,
     );
+    gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i860.ErrorEventService>(
       () => _i860.ErrorEventService(),
       dispose: (i) => i.dispose(),
     );
-    gh.lazySingleton<_i1025.NetworkService>(
-      () => _i1025.NetworkService(),
-      dispose: (i) => i.dispose(),
-    );
     gh.lazySingleton<_i563.TranslationService>(
       () => _i774.FirebaseAiTranslationService(),
+    );
+    gh.lazySingleton<_i1025.NetworkService>(
+      () => _i1025.NetworkService(gh<_i895.Connectivity>()),
+      dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i705.CacheStore>(() => _i705.InMemoryCacheStore());
     gh.lazySingleton<_i666.SecureStorageService>(

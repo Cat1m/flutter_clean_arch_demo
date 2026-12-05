@@ -25,16 +25,15 @@ class ErrorInterceptor extends Interceptor {
     this.authFailureStatusCodes = const [401, 403],
     this.messageKeys = const ['message', 'error', 'description', 'detail'],
     this.errorCodeKeys = const ['code', 'error_code', 'errorCode'],
-  })  : _networkService = networkService,
-        _errorEventService = errorEventService;
+  }) : _networkService = networkService,
+       _errorEventService = errorEventService;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Nếu đã biết chắc offline (từ request trước fail) → reject ngay, không gửi request
-    // → Tránh chờ 15s timeout vô ích cho các request tiếp theo.
-    // Request đầu tiên khi mất mạng vẫn phải chờ (vì chưa biết offline).
+    // Đang offline → reject ngay, tránh chờ timeout vô ích. Chặn có thời hạn:
+    // NetworkService định kỳ cho 1 request đi thử để app tự phục hồi.
     final networkService = _networkService;
-    if (networkService != null && !networkService.lastKnownStatus) {
+    if (networkService != null && !networkService.allowRequest()) {
       if (kDebugMode) {
         dev.log(
           '⏭️ Fast-fail: device offline — ${options.method} ${options.uri}',
@@ -87,8 +86,9 @@ class ErrorInterceptor extends Interceptor {
       DioExceptionType.unknown => _handleUnknownError(err),
     };
 
-    // Đồng bộ trạng thái mạng khi phát hiện lỗi kết nối
-    if (failure is ConnectionFailure) {
+    // Đồng bộ trạng thái mạng khi không kết nối được. Timeout không tính:
+    // server chậm không có nghĩa là thiết bị mất mạng.
+    if (failure is ConnectionFailure && !_isTimeout(err.type)) {
       _networkService?.reportConnectionFailure();
     }
 
@@ -106,6 +106,13 @@ class ErrorInterceptor extends Interceptor {
 
     return handler.reject(newErr);
   }
+
+  bool _isTimeout(DioExceptionType type) => switch (type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout => true,
+    _ => false,
+  };
 
   Failure _handleBadResponse(Response? response) {
     final int statusCode = response?.statusCode ?? 0;

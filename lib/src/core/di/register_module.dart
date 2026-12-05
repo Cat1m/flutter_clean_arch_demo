@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
@@ -21,6 +22,9 @@ abstract class RegisterModule {
   @preResolve
   @lazySingleton
   Future<SharedPreferences> get prefs => SharedPreferences.getInstance();
+
+  @lazySingleton
+  Connectivity get connectivity => Connectivity();
 
   // ---------------------------------------------------------------------------
   // 2. NETWORK WIRING (Lắp ráp mạng)
