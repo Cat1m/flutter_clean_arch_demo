@@ -6,7 +6,8 @@ lấy, rồi đọc README của phần đó (mục "Port sang app mới") để
 **Luật phụ thuộc:** `app/ → features/ → kits/ → core/`. Phần nào nằm càng thấp càng dễ lấy riêng.
 Cột "Phụ thuộc trong repo" là những thứ phải chép kèm.
 
-Toolchain đã build xanh lần cuối: **Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · 2026-12-04**.
+Toolchain đã build xanh lần cuối: **Flutter 3.47.8 · AGP 9.1.1 · Kotlin 2.3.21 · Gradle 9.3.1 · 2026-12-05** (còn opt-out `android.builtInKotlin=false`,
+`android.newDsl=false`; lý do ghi trong `android/gradle.properties`).
 Model có thể đề xuất version mới hơn; giữ version dưới đây trừ khi bạn chủ động nâng.
 
 ## Core: nền mọi app cần (`lib/src/core/`)

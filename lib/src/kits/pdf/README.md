@@ -3,7 +3,7 @@
 Kit xử lý tạo, xem và chia sẻ PDF theo chuẩn Clean Architecture.  
 Hỗ trợ: Tiếng Việt (Unicode), Ảnh, Link/QR, Table, View đẹp (Syncfusion).
 
-> **verified:** Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · 2026-12-04
+> **verified:** Flutter 3.47.8 · AGP 9.1.1 · Kotlin 2.3.21 · Gradle 9.3.1 · 2026-12-05
 > **Demo dùng kit:** `lib/src/features/pdf_demo/` (route `/pdf-test`)
 
 ---

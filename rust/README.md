@@ -57,6 +57,18 @@ Trang `/rust-benchmark` (`lib/src/features/benchmark/`) chạy cùng 1 thuật t
 (Fibonacci đệ quy thuần, không nhớ đệm) bằng Dart (trong isolate qua `compute()`)
 và Rust, đo thời gian, so sánh trực tiếp trên UI.
 
+## Cargokit và Gradle 9 / AGP 9 (đã vá trong repo)
+
+`rust_builder/` là code vendored từ template flutter_rust_bridge. Khi nâng lên Gradle 9.3.1 + AGP 9.1.1
+(2026-12-05) phải sửa 2 chỗ; tạo lại `rust_builder/` từ template cũ sẽ mất các sửa này:
+
+- `rust_builder/cargokit/gradle/plugin.gradle`: Gradle 9 xoá `Project.exec()` → task inject
+  `ExecOperations` (`@Inject abstract ExecOperations getExecOperations()`) rồi gọi `execOperations.exec`.
+- `rust_builder/android/build.gradle`: `compileSdkVersion 33` → `36` (AGP 9 kiểm AAR metadata, AndroidX cần ≥ 34).
+
+Cargokit vẫn dùng `android.libraryVariants` (DSL cũ) nên app phải giữ `android.newDsl=false`.
+AGP 10 sẽ gỡ opt-out này: trước đó cần cargokit bản mới hoặc vá tiếp sang Variant API mới.
+
 ## ⚠️ Lưu ý quan trọng: hiệu năng Debug vs Release
 
 **`cargokit`** (công cụ build Rust cho Flutter, ở `rust_builder/`) build Rust

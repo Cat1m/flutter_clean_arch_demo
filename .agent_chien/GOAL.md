@@ -19,9 +19,11 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [x] Review + sửa `core/network`: 10 lỗi + 6 nit. (PR #4–#9, merge commit cuối ce280bc, 2026-12-05)
 - [ ] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
 - [x] Tách `LoginResponse` thành `User` + token: blob user đang lưu kèm accessToken/refreshToken, cũ đi sau khi refresh (chưa ai đọc, nhưng là bẫy). Đụng router, splash, home.
-- [ ] Nâng AGP ≥ 9.0.1 / Kotlin ≥ 2.3.20 (cảnh báo khi `flutter run`); AGP 9 migrate tay, làm riêng có CI kiểm build.
+- [x] Nâng AGP ≥ 9.0.1 / Kotlin ≥ 2.3.20 (cảnh báo khi `flutter run`); AGP 9 migrate tay, làm riêng có CI kiểm build.
+- [ ] AGP 9 giai đoạn B: bật `android.builtInKotlin` + `android.newDsl` (bỏ `kotlin-android` ở app). Chặn bởi 5 plugin còn apply KGP (device_info_plus, firebase_ai, firebase_app_check, share_plus, shared_preferences_android: xem changelog bản mới) và cargokit dùng `libraryVariants`. Phải xong trước AGP 10.
 - Ghi chú: test badssl.com không gắn tag mà dùng cơ chế có sẵn `--dart-define=SKIP_INTEGRATION=true` (CI dùng cách này).
 - Ghi chú: Phase 0 + 1 đã merge vào main qua PR #1 (merge commit ec696e8, 2026-12-04), CI xanh cả 3 job.
 - Ghi chú: path `lib/src/core/ai/` ở các dòng cũ nay là `lib/src/kits/ai_translation/`.
 - Ghi chú: storage bỏ `LoginResponse` qua PR #11 (adddb65), crypto thành kit `kits/rust_crypto` qua PR #12 (4d63a5e), 2026-12-05.
 - Ghi chú: `LoginResponse` → `AuthUser` (không token) + token qua PR #14 (240ee7b), 2026-12-05; tên thực tế là `AuthUser` vì feature user đã có class `User`.
+- Ghi chú: AGP 9.1.1 / Kotlin 2.3.21 / Gradle 9.3.1, giữ 2 opt-out, 2026-12-05 (branch chore/agp-9). KGP 2.3 bắt đổi `kotlinOptions` → `kotlin { compilerOptions }`.

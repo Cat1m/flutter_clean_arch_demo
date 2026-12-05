@@ -7,7 +7,7 @@ Mã hoá native bằng Rust qua `flutter_rust_bridge`:
   `local_encryption_key`.
 - `PinLockService`: khoá 1 giá trị bằng PIN 6 số, khoá AES derive từ PIN qua Argon2id, không lưu PIN.
 
-> **verified:** Flutter 3.47.8 · AGP 8.11.1 · Kotlin 2.2.20 · flutter_rust_bridge 2.11.1 · 2026-12-05
+> **verified:** Flutter 3.47.8 · AGP 9.1.1 · Kotlin 2.3.21 · Gradle 9.3.1 · flutter_rust_bridge 2.11.1 · 2026-12-05
 > **Demo dùng kit:** đăng nhập có "ghi nhớ" (token mã hoá), ví khoá PIN ở `/profile` (`PinLockedWalletTile`).
 > Chi tiết phần Rust, cách thêm hàm, gotcha hiệu năng: [`rust/README.md`](../../../../rust/README.md).
 
@@ -22,6 +22,8 @@ Mã hoá native bằng Rust qua `flutter_rust_bridge`:
      `rust_lib_<app>: { path: rust_builder }`, `flutter_rust_bridge: 2.11.1`,
    - `flutter_rust_bridge.yaml`, rồi chạy `flutter_rust_bridge_codegen generate` để sinh `lib/src/rust/`.
 3. Toolchain: Rust (`rustup`), Android NDK, `rustup target add` cho các ABI build (xem `rust/README.md`).
+   Với Gradle 9 / AGP 9: chép `rust_builder/` **của repo này** (đã vá cargokit, xem mục "Cargokit và Gradle 9"
+   trong `rust/README.md`), giữ `android.newDsl=false`.
 4. `main.dart`: gọi `await RustLib.init();` **trước** `configureDependencies()` và trước mọi lần đọc storage.
 5. DI: `RustCryptoService` được đánh `@LazySingleton(as: CipherService)`, `PinLockService` là `@lazySingleton`.
    App dùng injectable chỉ cần chạy `build_runner`.
