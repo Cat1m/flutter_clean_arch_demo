@@ -1,13 +1,13 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-05 · branch: chore/agp-9 (PR mở, chưa merge) · main: 4fb0f23
+Ngày: 2026-12-05 · branch: main · commit: 97eca4d (merge PR #16)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
 - PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit).
 - PR #11: `core/storage` lưu user dạng chuỗi JSON, hết phụ thuộc auth. PR #12: `core/crypto` → `kits/rust_crypto`,
   core chỉ biết interface `CipherService`. PR #14: `AuthUser` (không token) thay `LoginResponse`, home nhận primitive,
   xoá route `/home`. Allowlist `check_layers` còn 1 ngoại lệ có chủ đích (`home → quote/presentation`). Test: 75 → 148.
-- `chore/agp-9`: AGP 9.1.1, Kotlin 2.3.21, Gradle 9.3.1, google-services 4.6.0; vẫn `builtInKotlin=false`,
+- PR #16: AGP 9.1.1, Kotlin 2.3.21, Gradle 9.3.1, google-services 4.6.0; vẫn `builtInKotlin=false`,
   `newDsl=false`. Hết 3 cảnh báo cũ của Flutter. Vá cargokit (`ExecOperations`) và compileSdk module Rust 33 → 36.
   Emulator: 4 integration test xanh, bản release login → PDF → benchmark (Rust 10.9 ms) → logout OK.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
