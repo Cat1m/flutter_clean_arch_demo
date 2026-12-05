@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:developer' as dev;
 import 'package:dio/dio.dart';
 
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/network.dart';
 
 class LoggerInterceptor extends Interceptor {
@@ -127,7 +127,7 @@ class LoggerInterceptor extends Interceptor {
   // ---------------------------------------------------------------------------
 
   void _log(String message) {
-    dev.log(message, name: logName);
+    AppLogger.debug(message, tag: logName);
   }
 
   void _logHeaders(Map<String, dynamic> headers, {required bool onlyToken}) {
@@ -143,7 +143,12 @@ class LoggerInterceptor extends Interceptor {
       }
     } else {
       _log('📂 Headers:');
-      const sensitiveKeys = {'authorization', 'auth-token', 'cookie', 'set-cookie'};
+      const sensitiveKeys = {
+        'authorization',
+        'auth-token',
+        'cookie',
+        'set-cookie',
+      };
       headers.forEach((key, value) {
         final display = sensitiveKeys.contains(key.toLowerCase())
             ? _maskValue(value.toString())

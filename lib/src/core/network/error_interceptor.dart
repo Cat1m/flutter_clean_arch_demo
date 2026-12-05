@@ -1,14 +1,13 @@
 // lib/core/network/error_interceptor.dart
 
-import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/network.dart';
 
 class ErrorInterceptor extends Interceptor {
@@ -36,12 +35,10 @@ class ErrorInterceptor extends Interceptor {
     // NetworkService định kỳ cho 1 request đi thử để app tự phục hồi.
     final networkService = _networkService;
     if (networkService != null && !networkService.allowRequest()) {
-      if (kDebugMode) {
-        dev.log(
-          '⏭️ Fast-fail: device offline — ${options.method} ${options.uri}',
-          name: 'ErrorInterceptor',
-        );
-      }
+      AppLogger.debug(
+        '⏭️ Fast-fail: device offline — ${options.method} ${options.uri}',
+        tag: 'ErrorInterceptor',
+      );
       final error = DioException(
         requestOptions: options,
         error: ConnectionFailure.noInternet,
@@ -156,15 +153,13 @@ class ErrorInterceptor extends Interceptor {
     final error = err.error;
 
     // Debug log để xem chính xác error type
-    if (kDebugMode) {
-      dev.log(
-        '🔍 Unknown error details:\n'
-        '   runtimeType: ${error.runtimeType}\n'
-        '   error: $error\n'
-        '   message: ${err.message}',
-        name: 'ErrorInterceptor',
-      );
-    }
+    AppLogger.debug(
+      '🔍 Unknown error details:\n'
+      '   runtimeType: ${error.runtimeType}\n'
+      '   error: $error\n'
+      '   message: ${err.message}',
+      tag: 'ErrorInterceptor',
+    );
 
     // HandshakeException chứa "CERTIFICATE" → lỗi certificate, không phải mạng.
     // Khi badCertificateCallback trả false, HttpClient throw HandshakeException
