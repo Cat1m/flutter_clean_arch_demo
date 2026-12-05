@@ -18,7 +18,10 @@ Hỗ trợ: Tiếng Việt (Unicode), Ảnh, Link/QR, Table, View đẹp (Syncfu
 4. `main.dart`: gọi `getIt<PdfFontHelper>().init()` sau `configureDependencies()` (mục 3).
 5. Phụ thuộc duy nhất vào `core/`: `core/logging/app_logger.dart` (trong `pdf_font_helper.dart`). App mới
    chưa có `AppLogger` thì chép kèm hoặc đổi sang logger của app.
-6. Kiểm tra: mở trang demo tạo PDF tiếng Việt có dấu. Nếu font hiện ô vuông, xem mục 5.
+6. Kiểm tra:
+   - Unit test (chạy trên CI, không cần thiết bị): chép `test/kits/pdf/`. Test font khẳng định Roboto nạp từ
+     `assets/fonts/` chứ không rơi về Courier (Courier không có dấu tiếng Việt; đường dự phòng còn lại tải qua mạng).
+   - Bằng mắt: mở trang demo tạo PDF tiếng Việt có dấu. Nếu font hiện ô vuông, xem mục 5.
 
 ---
 
