@@ -15,7 +15,10 @@ extension FailureExtension on Failure {
   String toDisplayMessage() {
     return switch (this) {
       // Connection Failures
-      ConnectionFailure(message: final msg) => _mapConnectionError(msg),
+      ConnectionFailure(kind: ConnectionIssue.timeout) =>
+        'Kết nối quá chậm. Vui lòng kiểm tra mạng và thử lại.',
+      ConnectionFailure(kind: ConnectionIssue.offline) =>
+        'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
 
       // Auth Failures
       AuthFailure(statusCode: 401) =>
@@ -36,6 +39,9 @@ extension FailureExtension on Failure {
       ServerFailure(statusCode: 502) =>
         'Máy chủ đang bảo trì. Vui lòng thử lại sau.',
       ServerFailure(statusCode: 503) => 'Dịch vụ tạm thời không khả dụng.',
+      // 5xx chưa có câu riêng (504, 520...): message chỉ là "Server Error (504)".
+      ServerFailure(statusCode: final code?) when code >= 500 =>
+        'Lỗi máy chủ ($code). Vui lòng thử lại sau.',
       ServerFailure(message: final msg) => msg,
 
       // Certificate Failures
@@ -46,24 +52,15 @@ extension FailureExtension on Failure {
       CacheFailure(message: final msg) => 'Lỗi đọc dữ liệu cục bộ: $msg',
 
       // Unknown Failures
+      CancelledFailure() => 'Yêu cầu đã bị huỷ.',
       UnknownFailure() => 'Có lỗi không xác định xảy ra. Vui lòng thử lại.',
     };
-  }
-
-  /// Map connection error messages
-  String _mapConnectionError(String message) {
-    if (message.toLowerCase().contains('timeout')) {
-      return 'Kết nối quá chậm. Vui lòng kiểm tra mạng và thử lại.';
-    }
-    if (message.toLowerCase().contains('no internet')) {
-      return 'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.';
-    }
-    return 'Lỗi kết nối. Vui lòng thử lại.';
   }
 
   /// Lấy message ngắn gọn cho Toast/Snackbar
   String toShortMessage() {
     return switch (this) {
+      ConnectionFailure(kind: ConnectionIssue.timeout) => 'Kết nối quá chậm',
       ConnectionFailure() => 'Không có kết nối mạng',
       CertificateFailure() => 'Chứng chỉ không hợp lệ',
       AuthFailure() => 'Phiên đăng nhập hết hạn',
@@ -71,6 +68,7 @@ extension FailureExtension on Failure {
       ServerFailure(statusCode: 500) => 'Lỗi máy chủ',
       ServerFailure() => 'Lỗi từ máy chủ',
       CacheFailure() => 'Lỗi dữ liệu cục bộ',
+      CancelledFailure() => 'Đã huỷ',
       UnknownFailure() => 'Có lỗi xảy ra',
     };
   }
@@ -83,6 +81,7 @@ extension FailureExtension on Failure {
       AuthFailure() => 'Lỗi xác thực',
       ServerFailure() => 'Lỗi máy chủ',
       CacheFailure() => 'Lỗi dữ liệu',
+      CancelledFailure() => 'Đã huỷ',
       UnknownFailure() => 'Lỗi',
     };
   }
@@ -124,6 +123,7 @@ extension FailureExtension on Failure {
       AuthFailure() => '🔐',
       ServerFailure() => '⚠️',
       CacheFailure() => '💾',
+      CancelledFailure() => '⏹️',
       UnknownFailure() => '❌',
     };
   }

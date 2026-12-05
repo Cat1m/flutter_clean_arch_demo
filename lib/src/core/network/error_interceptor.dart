@@ -44,7 +44,7 @@ class ErrorInterceptor extends Interceptor {
       }
       final error = DioException(
         requestOptions: options,
-        error: const ConnectionFailure('No Internet Connection'),
+        error: ConnectionFailure.noInternet,
         type: DioExceptionType.connectionError,
       );
       return handler.reject(error);
@@ -65,17 +65,13 @@ class ErrorInterceptor extends Interceptor {
     final Failure failure = switch (err.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout => const ConnectionFailure(
-        'Connection Timeout',
-      ),
+      DioExceptionType.receiveTimeout => ConnectionFailure.timeout,
 
-      DioExceptionType.connectionError => const ConnectionFailure(
-        'No Internet Connection',
-      ),
+      DioExceptionType.connectionError => ConnectionFailure.noInternet,
 
       DioExceptionType.badResponse => _handleBadResponse(err.response),
 
-      DioExceptionType.cancel => const UnknownFailure('Request Cancelled'),
+      DioExceptionType.cancel => const CancelledFailure(),
 
       DioExceptionType.badCertificate => const CertificateFailure(
         'Bad Certificate',
@@ -90,7 +86,7 @@ class ErrorInterceptor extends Interceptor {
 
     // Đồng bộ trạng thái mạng khi không kết nối được. Timeout không tính:
     // server chậm không có nghĩa là thiết bị mất mạng.
-    if (failure is ConnectionFailure && !_isTimeout(err.type)) {
+    if (failure case ConnectionFailure(kind: ConnectionIssue.offline)) {
       _networkService?.reportConnectionFailure();
     }
 
@@ -109,13 +105,6 @@ class ErrorInterceptor extends Interceptor {
     return handler.reject(newErr);
   }
 
-  bool _isTimeout(DioExceptionType type) => switch (type) {
-    DioExceptionType.connectionTimeout ||
-    DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => true,
-    _ => false,
-  };
-
   Failure _handleBadResponse(Response? response) {
     final int statusCode = response?.statusCode ?? 0;
     final dynamic data = response?.data;
@@ -132,12 +121,23 @@ class ErrorInterceptor extends Interceptor {
     if (data is Map<String, dynamic>) {
       message = _extractFirstValue(data, messageKeys) ?? message;
       errorCode = _extractFirstValue(data, errorCodeKeys);
-    } else if (data is String) {
+    } else if (data is String && _isShortPlainText(response!, data)) {
       message = data;
     }
 
     return ServerFailure(message, statusCode: statusCode, errorCode: errorCode);
   }
+
+  /// Body chuỗi chỉ được làm message khi là text/plain ngắn. Trang lỗi HTML
+  /// của proxy (nginx 502/504...) hay chuỗi dài không được hiện cho user.
+  bool _isShortPlainText(Response<dynamic> response, String body) {
+    final contentType = response.headers.value(Headers.contentTypeHeader);
+    return (contentType?.startsWith('text/plain') ?? false) &&
+        body.trim().isNotEmpty &&
+        body.length <= _maxPlainTextMessageLength;
+  }
+
+  static const _maxPlainTextMessageLength = 200;
 
   /// Phân loại lỗi [DioExceptionType.unknown].
   ///
@@ -175,7 +175,7 @@ class ErrorInterceptor extends Interceptor {
     // IOException bao gồm: SocketException, HandshakeException (non-cert),
     // HttpException, TlsException — tất cả đều là lỗi kết nối.
     if (error is IOException) {
-      return const ConnectionFailure('No Internet Connection');
+      return ConnectionFailure.noInternet;
     }
 
     return UnknownFailure(
@@ -219,9 +219,13 @@ class ErrorInterceptor extends Interceptor {
   String? _extractFirstValue(Map<String, dynamic> data, List<String> keys) {
     for (final key in keys) {
       // Nếu data[key] khác null (gán vào val) VÀ val convert string không rỗng
-      if (data[key] case final val? when val.toString().trim().isNotEmpty) {
-        return val.toString();
-      }
+      // List (vd lỗi validation kiểu NestJS) → nối lại thay vì "[a, b]".
+      final text = switch (data[key]) {
+        final List<dynamic> items => items.join(', '),
+        final Object value => value.toString(),
+        null => '',
+      };
+      if (text.trim().isNotEmpty) return text;
     }
     return null;
   }
