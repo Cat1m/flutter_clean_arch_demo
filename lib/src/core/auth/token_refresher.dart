@@ -28,6 +28,8 @@ class RefreshRejected extends RefreshResult {
 }
 
 /// Không refresh được vì lỗi tạm thời (mất mạng, 5xx) → phiên có thể vẫn còn.
+/// Lỗi server (có response) lặp lại nhiều lần thì [TokenInterceptor] vẫn kết
+/// thúc phiên, để user không kẹt mãi.
 class RefreshUnavailable extends RefreshResult {
   const RefreshUnavailable(this.error);
 
