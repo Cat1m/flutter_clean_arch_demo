@@ -10,3 +10,6 @@
 - 2026-12-04 — `flutter analyze` trên CI quét `rust_builder/` (cargokit có pubspec riêng, chỉ pub get khi build Rust) → exclude trong analysis_options.yaml. (từ commit 9e08869)
 - 2026-12-04 — Hook gọi `dart run tool/...` chạy build hooks native assets mỗi lần (~2.2s) → gọi `dart tool/...` (~1.4s). (từ commit 26d012d)
 - 2026-12-04 — Emulator kẹt `offline` khi nạp snapshot → `-no-snapshot-load`; console spam `dsound` khi thiết bị âm thanh đổi → `-no-audio`.
+- 2026-12-05 — Unit test mock Retrofit client chỉ thấy object, không thấy JSON gửi đi: `RefreshRequest` gửi `"expiresInMins": null` (json_serializable mặc định `includeIfNull: true`) làm DummyJSON trả 500 → field tuỳ chọn của request đánh `@JsonKey(includeIfNull: false)`, test bằng `toJson()`. (từ PR #18)
+- 2026-12-05 — Test `TokenInterceptor` đứng riêng không thấy `ErrorInterceptor` biến mọi 401 thành hết phiên → lỗi chuyển đi từ interceptor auth phải test cùng chuỗi interceptor như app. (từ PR #19)
+- 2026-12-05 — DevTools Network mất lịch sử khi reload trang, tab Logging thì giữ; refresh chạy trên Dio `bare` nên không có log `[REQUEST]` → xem thời gian `[ERR] /auth/me` để biết có gọi refresh không. (từ kiểm PR #19)
