@@ -3,7 +3,7 @@ import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/features/auth/data/models/auth_models.dart';
 
 abstract class AuthRepository {
-  Future<Either<Failure, LoginResponse>> login(
+  Future<Either<Failure, AuthUser>> login(
     String email,
     String password,
     bool rememberMe,
@@ -11,5 +11,5 @@ abstract class AuthRepository {
 
   Future<void> logout();
 
-  Future<Either<Failure, LoginResponse>> checkAuthStatus();
+  Future<Either<Failure, AuthUser>> checkAuthStatus();
 }

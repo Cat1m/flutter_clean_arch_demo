@@ -44,6 +44,38 @@ abstract class LoginResponse with _$LoginResponse {
       _$LoginResponseFromJson(json);
 }
 
+/// Tách phần user khỏi response; token đi thẳng vào storage ở key riêng.
+extension LoginResponseUser on LoginResponse {
+  AuthUser get user => AuthUser(
+    id: id,
+    username: username,
+    email: email,
+    firstName: firstName,
+    lastName: lastName,
+    gender: gender,
+    image: image,
+  );
+}
+
+/// User của phiên đăng nhập, **không kèm token**: kiểu auth đưa lên UI và lưu
+/// lại giữa các lần mở app. Token chỉ nằm ở key riêng trong storage, nên không
+/// có bản sao nào cũ đi sau khi refresh.
+@freezed
+abstract class AuthUser with _$AuthUser {
+  const factory AuthUser({
+    required int id,
+    required String username,
+    required String email,
+    required String firstName,
+    required String lastName,
+    required String gender,
+    required String image,
+  }) = _AuthUser;
+
+  factory AuthUser.fromJson(Map<String, dynamic> json) =>
+      _$AuthUserFromJson(json);
+}
+
 @freezed
 abstract class RefreshRequest with _$RefreshRequest {
   const factory RefreshRequest({
@@ -62,10 +94,8 @@ abstract class RefreshRequest with _$RefreshRequest {
 abstract class RefreshResponse with _$RefreshResponse {
   /// Cả hai nullable: thiếu accessToken là lỗi hợp đồng (xử lý ở
   /// AuthTokenRefresher), thiếu refreshToken là server không xoay vòng token.
-  const factory RefreshResponse({
-    String? accessToken,
-    String? refreshToken,
-  }) = _RefreshResponse;
+  const factory RefreshResponse({String? accessToken, String? refreshToken}) =
+      _RefreshResponse;
 
   factory RefreshResponse.fromJson(Map<String, dynamic> json) =>
       _$RefreshResponseFromJson(json);

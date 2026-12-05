@@ -41,7 +41,7 @@ class LoginCubit extends Cubit<AuthState> {
 
     result.fold(
       (failure) => emit(AuthFailure(failure)),
-      (response) => emit(AuthSuccess(response)),
+      (user) => emit(AuthSuccess(user)),
     );
   }
 
@@ -58,7 +58,7 @@ class LoginCubit extends Cubit<AuthState> {
     result.fold(
       (failure) =>
           emit(AuthInitial()), // Lỗi (không có session) -> Về màn Login
-      (response) => emit(AuthSuccess(response)), // Thành công -> Về màn Home
+      (user) => emit(AuthSuccess(user)), // Thành công -> Về màn Home
     );
   }
 

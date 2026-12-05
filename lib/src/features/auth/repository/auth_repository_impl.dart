@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/cache_store.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
@@ -31,7 +32,7 @@ class AuthRepositoryImpl implements AuthRepository {
   );
 
   @override
-  Future<Either<Failure, LoginResponse>> login(
+  Future<Either<Failure, AuthUser>> login(
     String email,
     String password,
     bool rememberMe,
@@ -53,7 +54,9 @@ class AuthRepositoryImpl implements AuthRepository {
         // --- PHIÊN ĐĂNG NHẬP "VĨNH VIỄN" ---
         await _storageService.saveUserToken(loginResponse.accessToken);
         await _storageService.saveRefreshToken(loginResponse.refreshToken);
-        await _storageService.saveUserJson(jsonEncode(loginResponse.toJson()));
+        await _storageService.saveUserJson(
+          jsonEncode(loginResponse.user.toJson()),
+        );
         await _settingsService.saveRememberMe(true);
       } else {
         // --- PHIÊN ĐĂNG NHẬP "TẠM THỜI" ---
@@ -64,7 +67,7 @@ class AuthRepositoryImpl implements AuthRepository {
         // 3. Đánh dấu là không "nhớ"
         await _settingsService.saveRememberMe(false);
       }
-      return Right(loginResponse);
+      return Right(loginResponse.user);
 
       // ✅ SỬA ĐỔI CHUẨN (ÁP DỤNG CHO MỌI HÀM)
     } on DioException catch (e) {
@@ -99,7 +102,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, LoginResponse>> checkAuthStatus() async {
+  Future<Either<Failure, AuthUser>> checkAuthStatus() async {
     final bool rememberMe = _settingsService.getRememberMe();
 
     if (!rememberMe) {
@@ -112,9 +115,11 @@ class AuthRepositoryImpl implements AuthRepository {
       await _apiService.verifyToken();
 
       // 2. Lấy data local
-      final userData = _decodeUser(await _storageService.getUserJson());
+      final json = await _storageService.getUserJson();
+      final userData = _decodeUser(json);
 
       if (userData != null) {
+        await _dropLegacyTokens(json!, userData);
         return Right(userData);
       }
 
@@ -150,14 +155,29 @@ class AuthRepositoryImpl implements AuthRepository {
   ///
   /// Bắt cả `TypeError`: `json_serializable` báo thiếu/sai kiểu field bằng
   /// lỗi cast, không có exception riêng cho dữ liệu sai.
-  LoginResponse? _decodeUser(String? json) {
+  AuthUser? _decodeUser(String? json) {
     if (json == null || json.isEmpty) return null;
     try {
-      return LoginResponse.fromJson(jsonDecode(json) as Map<String, dynamic>);
+      return AuthUser.fromJson(jsonDecode(json) as Map<String, dynamic>);
     } on FormatException {
       return null;
     } on TypeError {
       return null;
+    }
+  }
+
+  /// Blob do bản cũ lưu là JSON của `LoginResponse`, có kèm token: ghi lại bản
+  /// chỉ có user (một lần mỗi máy). Lỗi ghi chỉ log, vì user đã đọc được rồi.
+  Future<void> _dropLegacyTokens(String json, AuthUser user) async {
+    final stored = jsonDecode(json) as Map<String, dynamic>;
+    if (!stored.containsKey('accessToken')) return;
+    try {
+      await _storageService.saveUserJson(jsonEncode(user.toJson()));
+    } on Object catch (e) {
+      AppLogger.warning(
+        'Không ghi lại được user data đã bỏ token: $e',
+        tag: 'AuthRepository',
+      );
     }
   }
 }

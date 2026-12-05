@@ -46,6 +46,26 @@ Map<String, dynamic> _$LoginResponseToJson(_LoginResponse instance) =>
       'refreshToken': instance.refreshToken,
     };
 
+_AuthUser _$AuthUserFromJson(Map<String, dynamic> json) => _AuthUser(
+  id: (json['id'] as num).toInt(),
+  username: json['username'] as String,
+  email: json['email'] as String,
+  firstName: json['firstName'] as String,
+  lastName: json['lastName'] as String,
+  gender: json['gender'] as String,
+  image: json['image'] as String,
+);
+
+Map<String, dynamic> _$AuthUserToJson(_AuthUser instance) => <String, dynamic>{
+  'id': instance.id,
+  'username': instance.username,
+  'email': instance.email,
+  'firstName': instance.firstName,
+  'lastName': instance.lastName,
+  'gender': instance.gender,
+  'image': instance.image,
+};
+
 _RefreshRequest _$RefreshRequestFromJson(Map<String, dynamic> json) =>
     _RefreshRequest(
       refreshToken: json['refreshToken'] as String,
