@@ -1,6 +1,6 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-04 · branch: main · commit: ec696e8 (merge PR #1)
+Ngày: 2026-12-05 · branch: main · commit: 4413cce (merge PR #2)
 
 ## Đã xong
 - Phase 0 + Phase 1 đã merge vào main qua PR #1; branch refactor/phase-0-layout và chore/phase-1-sensors đã xoá.
@@ -10,6 +10,10 @@ Ngày: 2026-12-04 · branch: main · commit: ec696e8 (merge PR #1)
 - CI trên GitHub xanh: analyze + check_layers + test, cargo test, build APK debug arm64.
 - Emulator (flutter_emulator, API 35): login → home (quote) → profile → PDF → benchmark Rust → logout đều chạy;
   4 file integration test xanh (simple_test đã sửa để gọi thẳng greet() thay vì tìm text UI template cũ).
+- Benchmark fib(32) trên emulator (x86, API 35), 2026-12-05:
+  - Debug: Dart 90.27 ms, Rust 95.75 ms (Dart nhanh hơn 1.1x).
+  - Release (`flutter run --release`), 3 lần: Dart 25.6–30.3 ms, Rust 8.2–11.3 ms (Rust nhanh hơn 2.4–3.1x).
+  - Đúng với lesson 2026-07-08: số đo ở bản debug không phản ánh hiệu năng Rust. Emulator dao động; muốn số chuẩn thì đo máy thật.
 
 ## Đang dở
 
