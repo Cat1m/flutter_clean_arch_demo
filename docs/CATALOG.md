@@ -17,8 +17,7 @@ Model có thể đề xuất version mới hơn; giữ version dưới đây tr�
 | Auth (token) | `core/auth/` | `@noAuth`/`@userToken`, `TokenInterceptor` 401 → refresh → retry (nhiều 401 cùng lúc chỉ refresh một lần) | `dio` | `core/network`, `core/storage`, `core/error`, `core/logging`; ⚠️ app phải đăng ký một `TokenRefresher` theo API refresh của backend (mẫu: `features/auth/repository/auth_token_refresher.dart`) | `core/auth/token_refresher.dart`, `CLAUDE.md` |
 | Error Bus | `core/error/` | Lỗi xuyên app (offline, hết phiên, 5xx) → `ErrorCubit` (lọc trùng 3s) → `GlobalErrorListener` | `flutter_bloc ^9.1.1` | `core/network`, `core/navigation`, `core/di` | `docs/plans/2026-03-19-core-error-bus.md` |
 | Logging | `core/logging/` | `AppLogger`, điểm log duy nhất | — | — | `core/logging/README.md` |
-| Storage | `core/storage/` | `SecureStorageService` (token, user dạng chuỗi JSON do feature tự encode; mã hoá bằng Rust), `SettingsService` | `flutter_secure_storage ^9.2.4`, `shared_preferences ^2.5.3` | `core/crypto`, `core/logging` | — |
-| Crypto (Rust) | `core/crypto/` + `rust/` | AES-256-GCM khi lưu trữ, PIN + Argon2 | `flutter_rust_bridge 2.11.1`, cargokit | `core/logging`, `rust/`, `rust_builder/`, `lib/src/rust/` | `rust/README.md` |
+| Storage | `core/storage/` | `SecureStorageService` (token, user dạng chuỗi JSON do feature tự encode; mã hoá thêm qua `CipherService`), `SettingsService` | `flutter_secure_storage ^9.2.4`, `shared_preferences ^2.5.3` | `core/logging`; ⚠️ app phải đăng ký một `CipherService` (repo này: kit Rust crypto; không dùng Rust thì xem mẫu `PlainCipherService` trong README kit) | `core/storage/cipher_service.dart` |
 | UI | `core/ui/` | Theme sáng/tối, design token, widget dùng chung, `ThemeCubit`, `FailureExtension` | `google_fonts ^6.3.2` | `core/network` (Failure) | — |
 | Env | `core/env/` | `envied`, đọc `.env` (bị gitignore; mẫu ở `.env.example`) | `envied ^1.3.1` | — | — |
 | DI | `core/di/` | GetIt + injectable; `injection.config.dart` là file generated | `get_it`, `injectable` | — | — |
@@ -28,6 +27,7 @@ Model có thể đề xuất version mới hơn; giữ version dưới đây tr�
 | Kit | Đường dẫn | Làm gì | Package chính | Phụ thuộc trong repo | Native/config | Trạng thái |
 |---|---|---|---|---|---|---|
 | PDF | `kits/pdf/` | Tạo, xem, chia sẻ PDF; tiếng Việt, ảnh, QR, bảng | `pdf ^3.11.3`, `printing`, `syncfusion_flutter_pdfviewer ^32.1.22` | `core/logging` | font Roboto trong `assets/fonts/` | ✅ verified 2026-12-04 · [README](../lib/src/kits/pdf/README.md) |
+| Rust crypto | `kits/rust_crypto/` | `RustCryptoService` (AES-256-GCM, cài đặt `CipherService`), `PinLockService` (PIN + Argon2) | `flutter_rust_bridge 2.11.1`, cargokit | `core/storage` (`CipherService`), `core/logging` | `rust/`, `rust_builder/`, `flutter_rust_bridge.yaml`, `lib/src/rust/`, Rust + NDK, `RustLib.init()` trong `main` | ✅ verified 2026-12-05 · [README](../lib/src/kits/rust_crypto/README.md) |
 | AI translation | `kits/ai_translation/` | Dịch qua Gemini bằng Firebase AI Logic, không lộ API key | `firebase_ai ^3.13.1`, `firebase_app_check ^0.4.5` | `core/network` (Failure) | Firebase project, App Check, `flutterfire configure` | ⚠️ debug OK, Play Integrity thật chưa verify · [README](../lib/src/kits/ai_translation/README.md) |
 
 ## Features: màn hình demo (`lib/src/features/`)

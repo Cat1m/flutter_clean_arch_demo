@@ -63,13 +63,13 @@ Known exceptions: `home` composes other features' presentation and takes auth's 
 - **`logging/`** — `AppLogger`, the single logging entry point (no `print`/`debugPrint`).
 - **`navigation/`** — Router helpers: `StreamListenable` (lets GoRouter listen to `LoginCubit`), `CustomDialogPage`, `rootNavigatorKey`. The routes themselves live in `app/router/`.
 - **`env/`** — Uses `envied` package. Secrets in `.env` file (git-ignored), accessed via generated `Env` class.
-- **`storage/`** — `SecureStorageService` (tokens, encrypted via `RustCryptoService`) and `SettingsService` (SharedPreferences).
-- **`crypto/`** — `RustCryptoService` (AES-256-GCM at rest, backs `SecureStorageService`) and `PinLockService` (PIN + Argon2 key derivation). See `rust/README.md`.
+- **`storage/`** — `SecureStorageService` (tokens, encrypted via the `CipherService` interface the app registers) and `SettingsService` (SharedPreferences).
 - **`ui/`** — App theme (light/dark) + `ThemeCubit`, colors, text styles, dimensions, shared widgets, `FailureExtension` (failure → user message).
 
 ## Kits (`lib/src/kits/`)
 
 - **`pdf/`** — PDF generation/viewing with domain/infrastructure/presentation layers. `pdf` package + Syncfusion viewer. See its README.
+- **`rust_crypto/`** — `RustCryptoService` (AES-256-GCM, registered as `CipherService` for `core/storage`) and `PinLockService` (PIN + Argon2 key derivation). See its README and `rust/README.md`.
 - **`ai_translation/`** — `TranslationService` backed by Firebase AI Logic (Gemini). Requires Firebase project + App Check — see its README.
 
 ## Key Patterns
