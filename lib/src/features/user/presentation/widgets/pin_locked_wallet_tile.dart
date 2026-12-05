@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:reqres_in/src/core/crypto/pin_lock_service.dart';
+import 'package:reqres_in/src/kits/rust_crypto/pin_lock_service.dart';
 import 'package:reqres_in/src/core/di/injection.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';

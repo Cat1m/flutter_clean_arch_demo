@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:reqres_in/src/core/crypto/rust_crypto_service.dart';
+import 'package:reqres_in/src/kits/rust_crypto/rust_crypto_service.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 
 class _MockCrypto extends Mock implements RustCryptoService {}
