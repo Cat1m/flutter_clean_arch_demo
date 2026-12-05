@@ -102,38 +102,41 @@ abstract class RouterModule {
       ],
 
       // 6. Logic tự động điều hướng
-      redirect: (context, state) {
-        final authState = loginCubit.state;
-        final location = state.matchedLocation;
-
-        // 1. Nếu state là Hết hạn
-        // (Kiểm tra này nên được ưu tiên)
-        if (authState is AuthSessionExpired) {
-          // Nếu CHƯA ở trang lỗi, thì đi đến trang lỗi
-          return (location == '/session-expired') ? null : '/session-expired';
-        }
-
-        // 2. Nếu state là Chưa đăng nhập (Initial hoặc Failure)
-        final isUnauthenticated =
-            authState is AuthInitial || authState is AuthFailure;
-        if (isUnauthenticated) {
-          // Chỉ cho phép ở /login.
-          // Nếu đang ở BẤT CỨ ĐÂU KHÁC (kể cả /session-expired),
-          // thì phải chuyển về /login.
-          return (location == '/login') ? null : '/login';
-        }
-
-        // 3. Nếu state là Đã đăng nhập
-        if (authState is AuthSuccess) {
-          // Nếu đang ở trang login hoặc lỗi, đá về trang chủ
-          if (location == '/login' || location == '/session-expired') {
-            return '/';
-          }
-        }
-
-        // 4. Mặc định (ví dụ: AuthLoading), không làm gì cả
-        return null;
-      },
+      redirect: (context, state) =>
+          authRedirect(loginCubit.state, state.matchedLocation),
     );
   }
+}
+
+/// Trang phải chuyển tới khi đang ở [location] với trạng thái đăng nhập
+/// [authState]; `null` là ở lại. Tách khỏi GoRouter để test được bằng bảng.
+@visibleForTesting
+String? authRedirect(AuthState authState, String location) {
+  // 1. Nếu state là Hết hạn
+  // (Kiểm tra này nên được ưu tiên)
+  if (authState is AuthSessionExpired) {
+    // Nếu CHƯA ở trang lỗi, thì đi đến trang lỗi
+    return (location == '/session-expired') ? null : '/session-expired';
+  }
+
+  // 2. Nếu state là Chưa đăng nhập (Initial hoặc Failure)
+  final isUnauthenticated =
+      authState is AuthInitial || authState is AuthFailure;
+  if (isUnauthenticated) {
+    // Chỉ cho phép ở /login.
+    // Nếu đang ở BẤT CỨ ĐÂU KHÁC (kể cả /session-expired),
+    // thì phải chuyển về /login.
+    return (location == '/login') ? null : '/login';
+  }
+
+  // 3. Nếu state là Đã đăng nhập
+  if (authState is AuthSuccess) {
+    // Nếu đang ở trang login hoặc lỗi, đá về trang chủ
+    if (location == '/login' || location == '/session-expired') {
+      return '/';
+    }
+  }
+
+  // 4. Mặc định (ví dụ: AuthLoading), không làm gì cả
+  return null;
 }
