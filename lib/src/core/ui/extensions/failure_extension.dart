@@ -15,7 +15,10 @@ extension FailureExtension on Failure {
   String toDisplayMessage() {
     return switch (this) {
       // Connection Failures
-      ConnectionFailure(message: final msg) => _mapConnectionError(msg),
+      ConnectionFailure(kind: ConnectionIssue.timeout) =>
+        'Kết nối quá chậm. Vui lòng kiểm tra mạng và thử lại.',
+      ConnectionFailure(kind: ConnectionIssue.offline) =>
+        'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
 
       // Auth Failures
       AuthFailure(statusCode: 401) =>
@@ -50,20 +53,10 @@ extension FailureExtension on Failure {
     };
   }
 
-  /// Map connection error messages
-  String _mapConnectionError(String message) {
-    if (message.toLowerCase().contains('timeout')) {
-      return 'Kết nối quá chậm. Vui lòng kiểm tra mạng và thử lại.';
-    }
-    if (message.toLowerCase().contains('no internet')) {
-      return 'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.';
-    }
-    return 'Lỗi kết nối. Vui lòng thử lại.';
-  }
-
   /// Lấy message ngắn gọn cho Toast/Snackbar
   String toShortMessage() {
     return switch (this) {
+      ConnectionFailure(kind: ConnectionIssue.timeout) => 'Kết nối quá chậm',
       ConnectionFailure() => 'Không có kết nối mạng',
       CertificateFailure() => 'Chứng chỉ không hợp lệ',
       AuthFailure() => 'Phiên đăng nhập hết hạn',

@@ -44,7 +44,7 @@ class ErrorInterceptor extends Interceptor {
       }
       final error = DioException(
         requestOptions: options,
-        error: const ConnectionFailure('No Internet Connection'),
+        error: ConnectionFailure.noInternet,
         type: DioExceptionType.connectionError,
       );
       return handler.reject(error);
@@ -65,13 +65,9 @@ class ErrorInterceptor extends Interceptor {
     final Failure failure = switch (err.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout => const ConnectionFailure(
-        'Connection Timeout',
-      ),
+      DioExceptionType.receiveTimeout => ConnectionFailure.timeout,
 
-      DioExceptionType.connectionError => const ConnectionFailure(
-        'No Internet Connection',
-      ),
+      DioExceptionType.connectionError => ConnectionFailure.noInternet,
 
       DioExceptionType.badResponse => _handleBadResponse(err.response),
 
@@ -90,7 +86,7 @@ class ErrorInterceptor extends Interceptor {
 
     // Đồng bộ trạng thái mạng khi không kết nối được. Timeout không tính:
     // server chậm không có nghĩa là thiết bị mất mạng.
-    if (failure is ConnectionFailure && !_isTimeout(err.type)) {
+    if (failure case ConnectionFailure(kind: ConnectionIssue.offline)) {
       _networkService?.reportConnectionFailure();
     }
 
@@ -108,13 +104,6 @@ class ErrorInterceptor extends Interceptor {
 
     return handler.reject(newErr);
   }
-
-  bool _isTimeout(DioExceptionType type) => switch (type) {
-    DioExceptionType.connectionTimeout ||
-    DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => true,
-    _ => false,
-  };
 
   Failure _handleBadResponse(Response? response) {
     final int statusCode = response?.statusCode ?? 0;
@@ -175,7 +164,7 @@ class ErrorInterceptor extends Interceptor {
     // IOException bao gồm: SocketException, HandshakeException (non-cert),
     // HttpException, TlsException — tất cả đều là lỗi kết nối.
     if (error is IOException) {
-      return const ConnectionFailure('No Internet Connection');
+      return ConnectionFailure.noInternet;
     }
 
     return UnknownFailure(

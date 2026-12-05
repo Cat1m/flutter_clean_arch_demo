@@ -195,6 +195,51 @@ void main() {
       expect(handler.rejected, isTrue);
     });
   });
+
+  group('classification', () {
+    /// Failure mà interceptor gắn vào DioException.
+    Failure mapped(DioException err) {
+      final handler = _MockErrorHandler();
+      interceptor.onError(err, handler);
+      return handler.rejectedError!.error! as Failure;
+    }
+
+    test('receive timeout maps to ConnectionFailure with timeout kind', () {
+      final failure = mapped(
+        DioException(
+          requestOptions: options(),
+          type: DioExceptionType.receiveTimeout,
+        ),
+      );
+
+      expect(
+        failure,
+        isA<ConnectionFailure>().having(
+          (f) => f.kind,
+          'kind',
+          ConnectionIssue.timeout,
+        ),
+      );
+    });
+
+    test('connection error maps to ConnectionFailure with offline kind', () {
+      final failure = mapped(
+        DioException(
+          requestOptions: options(),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+
+      expect(
+        failure,
+        isA<ConnectionFailure>().having(
+          (f) => f.kind,
+          'kind',
+          ConnectionIssue.offline,
+        ),
+      );
+    });
+  });
 }
 
 /// Minimal mock cho ErrorInterceptorHandler.

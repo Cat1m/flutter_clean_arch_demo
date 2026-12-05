@@ -50,11 +50,26 @@ class ServerFailure extends Failure {
   bool get isServiceUnavailable => statusCode == 503;
 }
 
+/// Loại lỗi kết nối. UI và NetworkService rẽ nhánh theo giá trị này,
+/// không theo nội dung [Failure.message].
+enum ConnectionIssue {
+  /// Server phản hồi quá chậm: thiết bị vẫn có thể đang online.
+  timeout,
+
+  /// Không tới được server (mất mạng, DNS lỗi, kết nối bị ngắt).
+  offline,
+}
+
 // 2. Lỗi mạng (Timeout, No Internet)
 // ConnectionFailure không có statusCode/errorCode theo design —
 // params trong copyWith chỉ để thỏa mãn contract của Failure.copyWith.
 class ConnectionFailure extends Failure {
-  const ConnectionFailure(super.message);
+  const ConnectionFailure(super.message, {this.kind = ConnectionIssue.offline});
+
+  final ConnectionIssue kind;
+
+  @override
+  List<Object?> get props => [...super.props, kind];
 
   @override
   ConnectionFailure copyWith({
@@ -62,11 +77,14 @@ class ConnectionFailure extends Failure {
     int? statusCode, // Ignored — connection errors không có HTTP status
     String? errorCode, // Ignored — connection errors không có error code
   }) {
-    return ConnectionFailure(message ?? this.message);
+    return ConnectionFailure(message ?? this.message, kind: kind);
   }
 
   // ✅ Predefined connection failures
-  static const timeout = ConnectionFailure('Connection Timeout');
+  static const timeout = ConnectionFailure(
+    'Connection Timeout',
+    kind: ConnectionIssue.timeout,
+  );
   static const noInternet = ConnectionFailure('No Internet Connection');
 }
 

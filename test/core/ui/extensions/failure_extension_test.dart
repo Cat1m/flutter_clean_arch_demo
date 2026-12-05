@@ -11,4 +11,25 @@ void main() {
       'Bạn không có quyền truy cập tài nguyên này.',
     );
   });
+
+  test('timeout kind shows slow-connection message whatever the text', () {
+    const failure = ConnectionFailure(
+      'Request took too long',
+      kind: ConnectionIssue.timeout,
+    );
+
+    expect(
+      failure.toDisplayMessage(),
+      'Kết nối quá chậm. Vui lòng kiểm tra mạng và thử lại.',
+    );
+  });
+
+  test('offline kind shows no-network message whatever the text', () {
+    const failure = ConnectionFailure('Không thể kết nối Firebase AI');
+
+    expect(
+      failure.toDisplayMessage(),
+      'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
+    );
+  });
 }
