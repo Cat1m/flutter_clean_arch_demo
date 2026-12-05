@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:reqres_in/src/core/network/cache_store.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/storage/secure_storage_service.dart';
 import 'package:reqres_in/src/core/storage/settings_service.dart';
@@ -19,6 +20,8 @@ void main() {
   late MockAuthClient api;
   late MockSecureStorageService storage;
   late MockSettingsService settings;
+  late InMemoryCacheStore cache;
+  late InMemoryCacheStore persistentCache;
   late AuthRepositoryImpl repository;
 
   const response = LoginResponse(
@@ -47,7 +50,15 @@ void main() {
     api = MockAuthClient();
     storage = MockSecureStorageService();
     settings = MockSettingsService();
-    repository = AuthRepositoryImpl(api, storage, settings);
+    cache = InMemoryCacheStore();
+    persistentCache = InMemoryCacheStore();
+    repository = AuthRepositoryImpl(
+      api,
+      storage,
+      settings,
+      cache,
+      persistentCache,
+    );
 
     when(() => storage.saveUserToken(any())).thenAnswer((_) async {});
     when(() => storage.saveRefreshToken(any())).thenAnswer((_) async {});
@@ -148,6 +159,52 @@ void main() {
         const Left<Failure, LoginResponse>(ConnectionFailure.noInternet),
       );
       verifyNever(() => storage.clearAllTokens());
+    });
+  });
+
+  group('cache theo phiên', () {
+    final entry = CacheEntry(
+      data: '{"id":1}',
+      cachedAt: DateTime(2026, 12, 5),
+      ttl: const Duration(days: 1),
+    );
+
+    Future<void> fillCaches() async {
+      await cache.put('user_me', entry);
+      await persistentCache.put('user_me', entry);
+    }
+
+    Future<bool> cachesEmpty() async =>
+        await cache.get('user_me') == null &&
+        await persistentCache.get('user_me') == null;
+
+    test('logout clears both cache stores', () async {
+      await fillCaches();
+
+      await repository.logout();
+
+      expect(await cachesEmpty(), isTrue);
+    });
+
+    test('successful login clears both cache stores', () async {
+      // Phiên trước hết hạn mà không logout, rồi người khác đăng nhập.
+      await fillCaches();
+      when(() => api.login(any())).thenAnswer((_) async => response);
+
+      await repository.login('emilys', 'pw', true);
+
+      expect(await cachesEmpty(), isTrue);
+    });
+
+    test('failed login keeps the cache', () async {
+      await fillCaches();
+      when(
+        () => api.login(any()),
+      ).thenThrow(dioError(ConnectionFailure.noInternet));
+
+      await repository.login('emilys', 'pw', true);
+
+      expect(await cachesEmpty(), isFalse);
     });
   });
 }

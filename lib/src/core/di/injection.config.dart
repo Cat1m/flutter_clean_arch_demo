@@ -146,6 +146,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i190.AuthClient>(),
         gh<_i666.SecureStorageService>(),
         gh<_i112.SettingsService>(),
+        gh<_i705.CacheStore>(),
+        gh<_i705.CacheStore>(instanceName: 'persistent'),
       ),
     );
     gh.factory<_i617.UserCubit>(
