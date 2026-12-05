@@ -6,6 +6,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:reqres_in/src/core/network/network_service.dart';
+import 'package:retrofit/retrofit.dart' show Extra;
+
+/// Key trong `RequestOptions.extra` đánh dấu request được phép retry dù
+/// method không idempotent.
+const retryExtraKey = 'retry';
+
+/// Cho phép retry endpoint POST/PATCH (mặc định không retry vì có thể tạo
+/// bản ghi trùng). Chỉ dùng khi server chống trùng, vd có idempotency key.
+const retryable = Extra({retryExtraKey: true});
 
 class RetryInterceptor extends Interceptor {
   final Dio dio; // Dùng chính Dio gốc để retry qua cùng interceptor chain
@@ -14,6 +23,9 @@ class RetryInterceptor extends Interceptor {
   final Duration retryDelay;
   final List<int> retryableStatusCodes;
   final List<DioExceptionType> retryableExceptionTypes;
+
+  /// Chờ giữa các lần thử; thay được trong test để không phải chờ thật.
+  final Future<void> Function(Duration) _wait;
 
   RetryInterceptor({
     required this.dio,
@@ -27,7 +39,9 @@ class RetryInterceptor extends Interceptor {
       DioExceptionType.receiveTimeout,
       DioExceptionType.connectionError,
     ],
-  }) : _networkService = networkService;
+    Future<void> Function(Duration)? wait,
+  }) : _networkService = networkService,
+       _wait = wait ?? Future<void>.delayed;
 
   @override
   Future<void> onError(
@@ -52,9 +66,7 @@ class RetryInterceptor extends Interceptor {
       );
     }
 
-    // Delay (Exponential backoff: 1s, 2s, 4s, ...)
-    final delay = retryDelay * (1 << (newRetryCount - 1));
-    await Future.delayed(delay);
+    await _wait(_delayFor(err, newRetryCount));
 
     try {
       // ✅ Dùng chính Dio gốc để retry → đi qua đầy đủ interceptor chain
@@ -80,13 +92,18 @@ class RetryInterceptor extends Interceptor {
       return false;
     }
 
+    // Gửi lại POST/PATCH có thể tạo bản ghi trùng (server có thể đã xử lý
+    // xong rồi mới lỗi khi trả response) → chỉ retry khi được đánh @retryable.
+    final options = err.requestOptions;
+    if (!_idempotentMethods.contains(options.method.toUpperCase()) &&
+        options.extra[retryExtraKey] != true) {
+      return false;
+    }
+
     // Skip retry nếu đã biết chắc offline (tránh chờ vô ích)
     if (_networkService != null && !_networkService.lastKnownStatus) {
       if (kDebugMode) {
-        dev.log(
-          '⏭️ Skip retry — device offline',
-          name: 'RetryInterceptor',
-        );
+        dev.log('⏭️ Skip retry — device offline', name: 'RetryInterceptor');
       }
       return false;
     }
@@ -108,5 +125,23 @@ class RetryInterceptor extends Interceptor {
     }
 
     return false;
+  }
+
+  static const _idempotentMethods = {'GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'};
+
+  /// Chờ lâu nhất khi server yêu cầu qua `Retry-After`.
+  static const _maxRetryAfter = Duration(seconds: 30);
+
+  /// Exponential backoff (1s, 2s, 4s...), kéo dài theo `Retry-After` (dạng số
+  /// giây) nếu server yêu cầu chờ lâu hơn. Dạng HTTP-date hiếm gặp: bỏ qua.
+  Duration _delayFor(DioException err, int attempt) {
+    final backoff = retryDelay * (1 << (attempt - 1));
+    final header = err.response?.headers.value('retry-after');
+    final seconds = header == null ? null : int.tryParse(header.trim());
+    if (seconds == null) return backoff;
+
+    var retryAfter = Duration(seconds: seconds);
+    if (retryAfter > _maxRetryAfter) retryAfter = _maxRetryAfter;
+    return retryAfter > backoff ? retryAfter : backoff;
   }
 }
