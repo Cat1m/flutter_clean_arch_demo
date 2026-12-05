@@ -14,23 +14,15 @@ sealed class Failure extends Equatable {
   @override
   List<Object?> get props => [message, statusCode, errorCode];
 
-  // ✅ Helper method để check loại lỗi nhanh
-  bool get isServerError => this is ServerFailure;
-  bool get isNetworkError => this is ConnectionFailure;
-  bool get isAuthError => this is AuthFailure;
-  bool get isCacheError => this is CacheFailure;
-  bool get isUnknownError => this is UnknownFailure;
-  bool get isCertificateError => this is CertificateFailure;
-
-  // ✅ Copy with cho flexibility
-  Failure copyWith({String? message, int? statusCode, String? errorCode});
+  // Không có getter `isXxx` hay `copyWith` chung: phân loại bằng
+  // `switch (failure) { ServerFailure() => ... }` (compiler ép xét đủ case),
+  // và mỗi subclass chỉ nhận đúng field nó có trong `copyWith`.
 }
 
 // 1. Lỗi Server (API trả về lỗi hoặc 500)
 class ServerFailure extends Failure {
   const ServerFailure(super.message, {super.statusCode, super.errorCode});
 
-  @override
   ServerFailure copyWith({
     String? message,
     int? statusCode,
@@ -42,12 +34,6 @@ class ServerFailure extends Failure {
       errorCode: errorCode ?? this.errorCode,
     );
   }
-
-  // ✅ Helper để check loại server error
-  bool get isBadRequest => statusCode == 400;
-  bool get isNotFound => statusCode == 404;
-  bool get isInternalServerError => statusCode == 500;
-  bool get isServiceUnavailable => statusCode == 503;
 }
 
 /// Loại lỗi kết nối. UI và NetworkService rẽ nhánh theo giá trị này,
@@ -60,9 +46,7 @@ enum ConnectionIssue {
   offline,
 }
 
-// 2. Lỗi mạng (Timeout, No Internet)
-// ConnectionFailure không có statusCode/errorCode theo design —
-// params trong copyWith chỉ để thỏa mãn contract của Failure.copyWith.
+// 2. Lỗi mạng (Timeout, No Internet) — không có statusCode/errorCode.
 class ConnectionFailure extends Failure {
   const ConnectionFailure(super.message, {this.kind = ConnectionIssue.offline});
 
@@ -71,13 +55,8 @@ class ConnectionFailure extends Failure {
   @override
   List<Object?> get props => [...super.props, kind];
 
-  @override
-  ConnectionFailure copyWith({
-    String? message,
-    int? statusCode, // Ignored — connection errors không có HTTP status
-    String? errorCode, // Ignored — connection errors không có error code
-  }) {
-    return ConnectionFailure(message ?? this.message, kind: kind);
+  ConnectionFailure copyWith({String? message, ConnectionIssue? kind}) {
+    return ConnectionFailure(message ?? this.message, kind: kind ?? this.kind);
   }
 
   // ✅ Predefined connection failures
@@ -88,18 +67,11 @@ class ConnectionFailure extends Failure {
   static const noInternet = ConnectionFailure('No Internet Connection');
 }
 
-// 3. Lỗi Cache (Local DB)
-// CacheFailure không có statusCode/errorCode theo design —
-// params trong copyWith chỉ để thỏa mãn contract của Failure.copyWith.
+// 3. Lỗi Cache (Local DB) — không có statusCode/errorCode.
 class CacheFailure extends Failure {
   const CacheFailure(super.message);
 
-  @override
-  CacheFailure copyWith({
-    String? message,
-    int? statusCode, // Ignored — cache errors không có HTTP status
-    String? errorCode, // Ignored — cache errors không có error code
-  }) {
+  CacheFailure copyWith({String? message}) {
     return CacheFailure(message ?? this.message);
   }
 
@@ -114,8 +86,7 @@ class CacheFailure extends Failure {
 class AuthFailure extends Failure {
   const AuthFailure(super.message, {super.statusCode});
 
-  @override
-  AuthFailure copyWith({String? message, int? statusCode, String? errorCode}) {
+  AuthFailure copyWith({String? message, int? statusCode}) {
     return AuthFailure(
       message ?? this.message,
       statusCode: statusCode ?? this.statusCode,
@@ -128,18 +99,11 @@ class AuthFailure extends Failure {
   static const invalidCredentials = AuthFailure('Invalid credentials');
 }
 
-// 5. Lỗi Certificate (SSL/TLS)
-// CertificateFailure không có statusCode/errorCode theo design —
-// params trong copyWith chỉ để thỏa mãn contract của Failure.copyWith.
+// 5. Lỗi Certificate (SSL/TLS) — không có statusCode/errorCode.
 class CertificateFailure extends Failure {
   const CertificateFailure(super.message);
 
-  @override
-  CertificateFailure copyWith({
-    String? message,
-    int? statusCode, // Ignored — certificate errors không có HTTP status
-    String? errorCode, // Ignored — certificate errors không có error code
-  }) {
+  CertificateFailure copyWith({String? message}) {
     return CertificateFailure(message ?? this.message);
   }
 
@@ -155,12 +119,7 @@ class CertificateFailure extends Failure {
 class CancelledFailure extends Failure {
   const CancelledFailure([super.message = 'Request Cancelled']);
 
-  @override
-  CancelledFailure copyWith({
-    String? message,
-    int? statusCode, // Ignored — request chưa có response
-    String? errorCode, // Ignored
-  }) {
+  CancelledFailure copyWith({String? message}) {
     return CancelledFailure(message ?? this.message);
   }
 }
@@ -171,13 +130,7 @@ class UnknownFailure extends Failure {
 
   const UnknownFailure(super.message, {this.errorObject});
 
-  @override
-  UnknownFailure copyWith({
-    String? message,
-    int? statusCode,
-    String? errorCode,
-    Object? errorObject,
-  }) {
+  UnknownFailure copyWith({String? message, Object? errorObject}) {
     return UnknownFailure(
       message ?? this.message,
       errorObject: errorObject ?? this.errorObject,
