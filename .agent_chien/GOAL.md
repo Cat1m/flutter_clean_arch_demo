@@ -17,10 +17,11 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [x] Tách `core/crypto` (Rust) thành kit: cần interface `CipherService` trong core để `core/storage` không gọi thẳng Rust.
 - [x] Gắn tag `network` cho test badssl.com trong `test/core/network/dio_client_test.dart` (gọi mạng thật, fail chập chờn).
 - [x] Review + sửa `core/network`: 10 lỗi + 6 nit. (PR #4–#9, merge commit cuối ce280bc, 2026-12-05)
-- [ ] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
+- [x] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
 - [x] Tách `LoginResponse` thành `User` + token: blob user đang lưu kèm accessToken/refreshToken, cũ đi sau khi refresh (chưa ai đọc, nhưng là bẫy). Đụng router, splash, home.
 - [x] Nâng AGP ≥ 9.0.1 / Kotlin ≥ 2.3.20 (cảnh báo khi `flutter run`); AGP 9 migrate tay, làm riêng có CI kiểm build.
 - [x] Cold start khi `/auth/refresh` trả 500: app về Login thay vì báo lỗi server. Xem `checkAuthStatus` xử lý `ServerFailure` từ `verifyToken`. (thấy khi kiểm PR #19)
+- [x] Cold start mà refresh lỗi lần 3 (hết phiên): về Login thay vì `/session-expired`. `_expireSession` emit fatal → `AuthSessionExpired`, rồi 401 gốc về repository → `checkAuthStatus` emit `AuthInitial` ghi đè. Có từ trước PR #26. (thấy khi kiểm trên Pixel 2026-12-06)
 - [ ] AGP 9 giai đoạn B: bật `android.builtInKotlin` + `android.newDsl` (bỏ `kotlin-android` ở app). Chặn bởi 5 plugin còn apply KGP (device_info_plus, firebase_ai, firebase_app_check, share_plus, shared_preferences_android: xem changelog bản mới) và cargokit dùng `libraryVariants`. Phải xong trước AGP 10.
 - Ghi chú: test badssl.com không gắn tag mà dùng cơ chế có sẵn `--dart-define=SKIP_INTEGRATION=true` (CI dùng cách này).
 - Ghi chú: Phase 0 + 1 đã merge vào main qua PR #1 (merge commit ec696e8, 2026-12-04), CI xanh cả 3 job.
@@ -30,3 +31,5 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - Ghi chú: AGP 9.1.1 / Kotlin 2.3.21 / Gradle 9.3.1, giữ 2 opt-out, 2026-12-05 (branch chore/agp-9). KGP 2.3 bắt đổi `kotlinOptions` → `kotlin { compilerOptions }`.
 - Ghi chú: refresh token thật đã kiểm trên emulator 2026-12-05 (token 1 phút): cold start, đang dùng app, đối chứng không tick "Ghi nhớ" đều đúng. Lộ 2 lỗi, sửa ở PR #18 (`expiresInMins: null` → refresh 500, 83569ca) và #19 (refresh 5xx lặp → kết thúc phiên sau 3 lần, cooldown 10 s, fbe71f2). Dòng "Verify trên thiết bị" còn phần timeout.
 - Ghi chú: cold start lỗi tạm thời (5xx, mất mạng) → state `AuthCheckFailed`, splash báo lỗi + "Thử lại", không về Login (branch `fix/cold-start-server-error`, 2026-12-06). Kiểm trên Pixel 7a: refresh trỏ tạm `/http/500` của DummyJSON + token 1 phút.
+- Ghi chú: kiểm trên Pixel 7a (adb wifi) 2026-12-06: timeout (`receiveTimeout` tạm 3 s + `/quotes/random?delay=5000`) → thẻ quote "Kết nối quá chậm" + snackbar, trang Hồ sơ (`/auth/me`, không cache) vẫn tải → không bị coi là mất mạng; cold start mất mạng (Private DNS `dns.invalid`) → splash "Không có kết nối mạng" sau ~10–40 s, trả DNS + Thử lại → Home. Snackbar timeout hiện chữ thô "Connection Timeout" (tiếng Anh).
+- Ghi chú: `checkAuthStatus` bỏ kết quả nếu state không còn là `AuthLoading` (stale result guard), 2026-12-06. Kiểm lại trên Pixel: lần 3 → `/session-expired`. Cùng lý do, cold start khi còn "Ghi nhớ" mà mất refresh token cũng vào `/session-expired` (trước là Login).

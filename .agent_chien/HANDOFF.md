@@ -1,6 +1,6 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-06 · branch: main · commit: 007e1e7 (merge PR #26)
+Ngày: 2026-12-06 · branch: main · commit: 0e57c5c (HANDOFF sau PR #26)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
 - PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit). PR #11/#12/#14: storage hết phụ thuộc auth,
@@ -16,6 +16,8 @@ Ngày: 2026-12-06 · branch: main · commit: 007e1e7 (merge PR #26)
   (fake `RustLibApi`), `kits/pdf`. PR #25: cột Test trong `docs/CATALOG.md`. Test: 159 → 213, CI xanh cả 5.
 - PR #26: cold start gặp `ServerFailure` 5xx / `ConnectionFailure` → `AuthCheckFailed`, splash báo lỗi + "Thử lại",
   không về Login (token vẫn giữ). Kiểm trên Pixel 7a (adb wifi). Test: 213 → 224.
+- Kiểm trên Pixel 7a: timeout, cold start mất mạng, lần 3 → hết phiên. Lần 3 lộ race (bus `AuthSessionExpired` bị
+  `checkAuthStatus` ghi đè `AuthInitial`) → sửa bằng stale result guard, push thẳng main (không PR). Test: 224 → 225.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
 
 ## Đang dở
@@ -24,7 +26,7 @@ Ngày: 2026-12-06 · branch: main · commit: 007e1e7 (merge PR #26)
 - `devtools_options.yaml` untracked (DevTools tự tạo khi mở). Chưa commit, chưa xoá; hỏi user.
 
 ## Bước tiếp (việc còn mở trong GOAL.md)
-- Verify timeout trên thiết bị (phần refresh đã xong). Chưa kiểm trên máy: cold start khi mất mạng, "Thử lại" lần 3 → hết phiên.
+- Snackbar timeout hiện "Connection Timeout" thô (tiếng Anh), khác câu tiếng Việt ở thẻ lỗi. Chưa xem chỗ nào lấy message.
 - AGP 9 giai đoạn B: chờ 5 plugin bỏ KGP và cargokit bỏ `libraryVariants`; trước AGP 10. Play Integrity qua Play Console.
 
 ## Đã thử mà không được
@@ -42,5 +44,9 @@ Ngày: 2026-12-06 · branch: main · commit: 007e1e7 (merge PR #26)
 - `flutter analyze | tail` vẫn trả 0 nên không chặn được lệnh sau → chạy analyze riêng, đọc "No issues found!".
 - Emulator kẹt `offline` khi nạp snapshot → `-no-snapshot-load`; spam `dsound` → `-no-audio`.
 - Giả lập mất mạng: `adb emu network delay/speed` không có tác dụng → Private DNS `dns.invalid`, xong `settings delete`.
+  adb qua wifi: không tắt wifi (mất adb), Private DNS sai vẫn giữ wifi. DNS treo nên lỗi hiện sau ~10–40 s.
+- Giả lập timeout: DummyJSON `?delay=` tối đa 5000 ms (lớn hơn → 400), Dio timeout 30 s → hạ tạm `receiveTimeout`.
 - Nâng Gradle/AGP: xem `rust/README.md` mục "Cargokit và Gradle 9" (Project.exec, kotlinOptions, compileSdk AAR).
+- `git checkout` file `.g.dart` sau khi build_runner sinh bản sửa tạm, rồi sửa tạm lại y hệt → build_runner tưởng
+  output còn mới, không sinh lại (app vẫn gọi endpoint cũ). Đổi nhẹ input (vd comment) hoặc `grep` `.g.dart` trước khi chạy.
 - Widget test có spinner: `pumpAndSettle` timeout → lặp `pump(100ms)`.
