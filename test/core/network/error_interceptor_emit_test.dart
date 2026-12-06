@@ -196,6 +196,52 @@ void main() {
     });
   });
 
+  group('localErrors', () {
+    /// Request của endpoint gắn `@localErrors`.
+    RequestOptions localOptions() => RequestOptions(
+      path: '/test',
+      extra: <String, dynamic>{errorBusExtraKey: false},
+    );
+
+    test('localErrors: timeout không lên bus', () async {
+      ErrorEvent? captured;
+      errorEventService.errorStream.listen((e) => captured = e);
+
+      final handler = _MockErrorHandler();
+      interceptor.onError(
+        DioException(
+          requestOptions: localOptions(),
+          type: DioExceptionType.receiveTimeout,
+        ),
+        handler,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      // Cubit vẫn nhận Failure để hiện lỗi tại chỗ.
+      expect(handler.rejectedError?.error, ConnectionFailure.timeout);
+      expect(captured, isNull);
+    });
+
+    test('localErrors: 401 vẫn lên bus', () async {
+      final completer = Completer<ErrorEvent>();
+      errorEventService.errorStream.listen(completer.complete);
+
+      interceptor.onError(
+        DioException(
+          requestOptions: localOptions(),
+          response: Response(requestOptions: localOptions(), statusCode: 401),
+          type: DioExceptionType.badResponse,
+        ),
+        _MockErrorHandler(),
+      );
+
+      // Hết phiên phải về Login dù màn nào gọi.
+      final event = await completer.future.timeout(const Duration(seconds: 1));
+      expect(event.failure, isA<AuthFailure>());
+      expect(event.severity, ErrorSeverity.fatal);
+    });
+  });
+
   group('classification', () {
     /// Failure mà interceptor gắn vào DioException.
     Failure mapped(DioException err) {

@@ -17,21 +17,23 @@ void main() {
 
   // Tạo bus + cubit trong thân testWidgets (không ở setUp): stream subscription
   // gắn với zone lúc tạo, ngoài zone FakeAsync thì tester.pump() không giao event.
-  Future<void> pumpApp(WidgetTester tester) {
+  /// [withNavigatorKey] false → rootNavigatorKey.currentContext == null
+  /// (giống lúc Navigator chưa gắn vào cây).
+  Widget app({bool withNavigatorKey = true}) => MaterialApp(
+    navigatorKey: withNavigatorKey ? rootNavigatorKey : null,
+    builder: (context, child) =>
+        GlobalErrorListener(errorCubit: errorCubit, child: child!),
+    home: const Scaffold(body: SizedBox()),
+  );
+
+  Future<void> pumpApp(WidgetTester tester, {bool withNavigatorKey = true}) {
     eventService = ErrorEventService();
     errorCubit = ErrorCubit(eventService);
     addTearDown(() async {
       await errorCubit.close();
       eventService.dispose();
     });
-    return tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        builder: (context, child) =>
-            GlobalErrorListener(errorCubit: errorCubit, child: child!),
-        home: const Scaffold(body: SizedBox()),
-      ),
-    );
+    return tester.pumpWidget(app(withNavigatorKey: withNavigatorKey));
   }
 
   Future<void> emit(
@@ -60,24 +62,79 @@ void main() {
   testWidgets('navContext null → state về ErrorIdle, không kẹt ErrorReceived', (
     tester,
   ) async {
-    eventService = ErrorEventService();
-    errorCubit = ErrorCubit(eventService);
-    addTearDown(() async {
-      await errorCubit.close();
-      eventService.dispose();
-    });
-    // Không gắn rootNavigatorKey → rootNavigatorKey.currentContext == null.
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) =>
-            GlobalErrorListener(errorCubit: errorCubit, child: child!),
-        home: const Scaffold(body: SizedBox()),
-      ),
-    );
+    await pumpApp(tester, withNavigatorKey: false);
 
     await emit(tester, ConnectionFailure.timeout, ErrorSeverity.warning);
 
     expect(errorCubit.state, const ErrorIdle());
+  });
+
+  testWidgets('navContext null → snackbar vẫn hiện (không cần Navigator)', (
+    tester,
+  ) async {
+    await pumpApp(tester, withNavigatorKey: false);
+
+    await emit(tester, ConnectionFailure.timeout, ErrorSeverity.warning);
+
+    expect(find.text('Kết nối quá chậm'), findsOneWidget);
+  });
+
+  testWidgets('navContext có ở frame sau → vẫn hiện dialog', (tester) async {
+    await pumpApp(tester, withNavigatorKey: false);
+
+    eventService.emit(
+      ErrorEvent(
+        failure: const ServerFailure('Internal', statusCode: 500),
+        severity: ErrorSeverity.critical,
+      ),
+    );
+    // Event tới khi chưa có Navigator; frame kế gắn rootNavigatorKey.
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('critical khi dialog đang mở → không mở dialog thứ 2', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await emit(
+      tester,
+      const ServerFailure('Internal', statusCode: 500),
+      ErrorSeverity.critical,
+    );
+    // 503 khác key dedup với 500 nên lọt qua ErrorCubit.
+    await emit(
+      tester,
+      const ServerFailure('Maintenance', statusCode: 503),
+      ErrorSeverity.critical,
+    );
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('đóng dialog rồi critical mới → mở dialog', (tester) async {
+    await pumpApp(tester);
+
+    await emit(
+      tester,
+      const ServerFailure('Internal', statusCode: 500),
+      ErrorSeverity.critical,
+    );
+    await tester.tap(find.text('Đã hiểu'));
+    await tester.pump(); // Bắt đầu animation đóng
+    await tester.pump(const Duration(milliseconds: 500)); // Route bị gỡ
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await emit(
+      tester,
+      const ServerFailure('Maintenance', statusCode: 503),
+      ErrorSeverity.critical,
+    );
+
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   testWidgets(
