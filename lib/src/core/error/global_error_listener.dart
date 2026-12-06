@@ -9,6 +9,7 @@ import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/error/error_state.dart';
 import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
+import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
 
 /// Widget bọc child trong [BlocListener<ErrorCubit>].
 ///
@@ -84,8 +85,9 @@ class GlobalErrorListener extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // Câu cho người dùng, không phải message kỹ thuật ("Connection Timeout").
           content: Text(
-            failure.message,
+            failure.toShortMessage(),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w500,
@@ -108,7 +110,7 @@ class GlobalErrorListener extends StatelessWidget {
         builder: (dialogContext) {
           return AlertDialog(
             title: const Text('Lỗi hệ thống'),
-            content: Text(failure.message),
+            content: Text(failure.toDisplayMessage()),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
