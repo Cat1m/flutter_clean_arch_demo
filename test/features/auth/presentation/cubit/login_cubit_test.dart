@@ -83,4 +83,68 @@ void main() {
       expect: () => [const AuthSessionExpired()],
     );
   });
+
+  // Cold start: chỉ về Login khi phiên thật sự không dùng được;
+  // lỗi tạm thời (server, mạng) thì ở lại splash để thử lại, token vẫn còn.
+  group('checkAuthStatus', () {
+    LoginCubit buildWith(Either<network.Failure, AuthUser> result) {
+      when(() => repository.checkAuthStatus()).thenAnswer((_) async => result);
+      return LoginCubit(repository, errorEventService);
+    }
+
+    blocTest<LoginCubit, AuthState>(
+      'phiên hợp lệ → AuthSuccess',
+      build: () => buildWith(const Right(user)),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [isA<AuthLoading>(), const AuthSuccess(user)],
+    );
+
+    blocTest<LoginCubit, AuthState>(
+      'refresh trả 500 → AuthCheckFailed, không về Login',
+      build: () => buildWith(
+        const Left(network.ServerFailure('Server Error', statusCode: 500)),
+      ),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [
+        isA<AuthLoading>(),
+        const AuthCheckFailed(
+          network.ServerFailure('Server Error', statusCode: 500),
+        ),
+      ],
+    );
+
+    blocTest<LoginCubit, AuthState>(
+      'mất mạng → AuthCheckFailed, không về Login',
+      build: () => buildWith(const Left(network.ConnectionFailure.noInternet)),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [
+        isA<AuthLoading>(),
+        const AuthCheckFailed(network.ConnectionFailure.noInternet),
+      ],
+    );
+
+    // Chỉ 5xx là tạm thời: 4xx thử lại cũng vậy, ở lại splash là kẹt.
+    blocTest<LoginCubit, AuthState>(
+      'server trả 404 → AuthInitial (về Login)',
+      build: () => buildWith(
+        const Left(network.ServerFailure('Not Found', statusCode: 404)),
+      ),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [isA<AuthLoading>(), isA<AuthInitial>()],
+    );
+
+    blocTest<LoginCubit, AuthState>(
+      'token hỏng (AuthFailure) → AuthInitial (về Login)',
+      build: () => buildWith(const Left(network.AuthFailure.tokenExpired)),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [isA<AuthLoading>(), isA<AuthInitial>()],
+    );
+
+    blocTest<LoginCubit, AuthState>(
+      'lỗi lạ (repository đã xoá token) → AuthInitial (về Login)',
+      build: () => buildWith(const Left(network.UnknownFailure('boom'))),
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [isA<AuthLoading>(), isA<AuthInitial>()],
+    );
+  });
 }

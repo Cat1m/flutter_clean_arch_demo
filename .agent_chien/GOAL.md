@@ -20,7 +20,7 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - [ ] Verify trên thiết bị: kịch bản timeout và refresh token thật (unit test đã có, emulator chưa tái hiện được).
 - [x] Tách `LoginResponse` thành `User` + token: blob user đang lưu kèm accessToken/refreshToken, cũ đi sau khi refresh (chưa ai đọc, nhưng là bẫy). Đụng router, splash, home.
 - [x] Nâng AGP ≥ 9.0.1 / Kotlin ≥ 2.3.20 (cảnh báo khi `flutter run`); AGP 9 migrate tay, làm riêng có CI kiểm build.
-- [ ] Cold start khi `/auth/refresh` trả 500: app về Login thay vì báo lỗi server. Xem `checkAuthStatus` xử lý `ServerFailure` từ `verifyToken`. (thấy khi kiểm PR #19)
+- [x] Cold start khi `/auth/refresh` trả 500: app về Login thay vì báo lỗi server. Xem `checkAuthStatus` xử lý `ServerFailure` từ `verifyToken`. (thấy khi kiểm PR #19)
 - [ ] AGP 9 giai đoạn B: bật `android.builtInKotlin` + `android.newDsl` (bỏ `kotlin-android` ở app). Chặn bởi 5 plugin còn apply KGP (device_info_plus, firebase_ai, firebase_app_check, share_plus, shared_preferences_android: xem changelog bản mới) và cargokit dùng `libraryVariants`. Phải xong trước AGP 10.
 - Ghi chú: test badssl.com không gắn tag mà dùng cơ chế có sẵn `--dart-define=SKIP_INTEGRATION=true` (CI dùng cách này).
 - Ghi chú: Phase 0 + 1 đã merge vào main qua PR #1 (merge commit ec696e8, 2026-12-04), CI xanh cả 3 job.
@@ -29,3 +29,4 @@ Repo demo Clean Architecture Flutter, dashboard showcase tính năng (Rust FFI, 
 - Ghi chú: `LoginResponse` → `AuthUser` (không token) + token qua PR #14 (240ee7b), 2026-12-05; tên thực tế là `AuthUser` vì feature user đã có class `User`.
 - Ghi chú: AGP 9.1.1 / Kotlin 2.3.21 / Gradle 9.3.1, giữ 2 opt-out, 2026-12-05 (branch chore/agp-9). KGP 2.3 bắt đổi `kotlinOptions` → `kotlin { compilerOptions }`.
 - Ghi chú: refresh token thật đã kiểm trên emulator 2026-12-05 (token 1 phút): cold start, đang dùng app, đối chứng không tick "Ghi nhớ" đều đúng. Lộ 2 lỗi, sửa ở PR #18 (`expiresInMins: null` → refresh 500, 83569ca) và #19 (refresh 5xx lặp → kết thúc phiên sau 3 lần, cooldown 10 s, fbe71f2). Dòng "Verify trên thiết bị" còn phần timeout.
+- Ghi chú: cold start lỗi tạm thời (5xx, mất mạng) → state `AuthCheckFailed`, splash báo lỗi + "Thử lại", không về Login (branch `fix/cold-start-server-error`, 2026-12-06). Kiểm trên Pixel 7a: refresh trỏ tạm `/http/500` của DummyJSON + token 1 phút.

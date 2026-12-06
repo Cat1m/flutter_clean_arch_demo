@@ -50,14 +50,21 @@ class LoginCubit extends Cubit<AuthState> {
     emit(AuthInitial());
   }
 
+  /// Kiểm tra phiên lúc mở app. Lỗi tạm thời (server, mạng) không đưa về Login
+  /// vì repository vẫn giữ token: emit [AuthCheckFailed] để splash cho thử lại.
   Future<void> checkAuthStatus() async {
     emit(AuthLoading());
 
     final result = await _repository.checkAuthStatus();
 
     result.fold(
-      (failure) =>
-          emit(AuthInitial()), // Lỗi (không có session) -> Về màn Login
+      (failure) => emit(switch (failure) {
+        network.ServerFailure(statusCode: final code?) when code >= 500 =>
+          AuthCheckFailed(failure),
+        network.ConnectionFailure() => AuthCheckFailed(failure),
+        // Phiên không dùng được (token hỏng, tắt ghi nhớ, lỗi lạ) -> Về Login
+        _ => AuthInitial(),
+      }),
       (user) => emit(AuthSuccess(user)), // Thành công -> Về màn Home
     );
   }

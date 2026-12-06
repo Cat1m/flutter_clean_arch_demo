@@ -119,7 +119,12 @@ String? authRedirect(AuthState authState, String location) {
     return (location == '/session-expired') ? null : '/session-expired';
   }
 
-  // 2. Nếu state là Chưa đăng nhập (Initial hoặc Failure)
+  // 2. Kiểm tra phiên lỗi tạm thời: ở lại splash (/) để thử lại
+  if (authState is AuthCheckFailed) {
+    return (location == '/') ? null : '/';
+  }
+
+  // 3. Nếu state là Chưa đăng nhập (Initial hoặc Failure)
   final isUnauthenticated =
       authState is AuthInitial || authState is AuthFailure;
   if (isUnauthenticated) {
@@ -129,7 +134,7 @@ String? authRedirect(AuthState authState, String location) {
     return (location == '/login') ? null : '/login';
   }
 
-  // 3. Nếu state là Đã đăng nhập
+  // 4. Nếu state là Đã đăng nhập
   if (authState is AuthSuccess) {
     // Nếu đang ở trang login hoặc lỗi, đá về trang chủ
     if (location == '/login' || location == '/session-expired') {
@@ -137,6 +142,6 @@ String? authRedirect(AuthState authState, String location) {
     }
   }
 
-  // 4. Mặc định (ví dụ: AuthLoading), không làm gì cả
+  // 5. Mặc định (ví dụ: AuthLoading), không làm gì cả
   return null;
 }
