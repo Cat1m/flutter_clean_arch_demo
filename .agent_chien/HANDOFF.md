@@ -1,6 +1,6 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-06 · branch: main · commit: fbe71f2 (merge PR #19)
+Ngày: 2026-12-06 · branch: main · commit: db105fa (merge PR #25)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
 - PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit). PR #11/#12/#14: storage hết phụ thuộc auth,
@@ -12,6 +12,8 @@ Ngày: 2026-12-06 · branch: main · commit: fbe71f2 (merge PR #19)
   cooldown nhận lỗi refresh (500) chứ không phải 401 (ErrorInterceptor coi 401 là hết phiên). Mất mạng không tính.
 - Emulator, token 1 phút: đang dùng app (401 → refresh 200 → retry 200, refresh token xoay vòng), cold start → Home,
   không tick "Ghi nhớ" → hết phiên; 3 lần 500 → hết phiên; "Thử lại" trong cooldown không gọi refresh. Test: 148 → 159.
+- PR #21–#24: test cho quote (widget + cubit), router (`authRedirect` tách ra, test theo bảng), `kits/rust_crypto`
+  (fake `RustLibApi`), `kits/pdf`. PR #25: cột Test trong `docs/CATALOG.md`. Test: 159 → 213, CI xanh cả 5.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
 
 ## Đang dở
