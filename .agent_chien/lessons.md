@@ -13,3 +13,9 @@
 - 2026-12-05 — Unit test mock Retrofit client chỉ thấy object, không thấy JSON gửi đi: `RefreshRequest` gửi `"expiresInMins": null` (json_serializable mặc định `includeIfNull: true`) làm DummyJSON trả 500 → field tuỳ chọn của request đánh `@JsonKey(includeIfNull: false)`, test bằng `toJson()`. (từ PR #18)
 - 2026-12-05 — Test `TokenInterceptor` đứng riêng không thấy `ErrorInterceptor` biến mọi 401 thành hết phiên → lỗi chuyển đi từ interceptor auth phải test cùng chuỗi interceptor như app. (từ PR #19)
 - 2026-12-05 — DevTools Network mất lịch sử khi reload trang, tab Logging thì giữ; refresh chạy trên Dio `bare` nên không có log `[REQUEST]` → xem thời gian `[ERR] /auth/me` để biết có gọi refresh không. (từ kiểm PR #19)
+- 2026-12-06 — Widget test "event tới trước Navigator": `tester.pump()` giao event (microtask) rồi chạy frame cùng lượt nên `addPostFrameCallback` chạy ngay khi Navigator chưa có → emit rồi `pumpWidget` cây mới luôn, không `pump()` ở giữa. (từ PR #29)
+- 2026-12-06 — Đóng dialog trong widget test: một `pump(500ms)` sau tap chỉ bắt đầu animation đóng, dialog vẫn còn → `pump()` rồi `pump(500ms)`. (từ PR #29)
+- 2026-12-06 — Nhiều PR cùng thêm export cạnh nhau vào barrel (`core/error/error.dart`) → PR merge sau bị conflict dù CI từng PR xanh → merge `origin/main` vào branch, giữ cả hai, chạy lại test. (từ PR #30)
+- 2026-12-06 — Archive session có worktree checkout branch khác tên branch của nó (vd `refactor/error-policy`) không dọn worktree → kiểm `status` sạch, `git worktree remove` (không `--force`), rồi `branch -d`.
+- 2026-12-05 — `flutter run` lần đầu trên máy có bản cài cũ khác chữ ký (release) → Flutter tự gỡ rồi cài lại, mất dữ liệu đăng nhập → đăng nhập lại trước khi kiểm luồng cần token. (từ HANDOFF cũ)
+- 2026-12-05 — Nâng Gradle/AGP vỡ cargokit (Project.exec, kotlinOptions, compileSdk AAR) → xem `rust/README.md` mục "Cargokit và Gradle 9". (từ HANDOFF cũ, PR #16)

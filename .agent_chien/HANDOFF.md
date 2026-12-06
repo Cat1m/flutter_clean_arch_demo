@@ -1,55 +1,43 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-06 · branch: main · commit: c192bc7 (fix hết phiên lúc cold start)
+Ngày: 2026-12-06 · branch: main · commit: 3f01e4b (merge PR #30, Error Bus xong 4 PR)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
-- PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit). PR #11/#12/#14: storage hết phụ thuộc auth,
-  `kits/rust_crypto` + `CipherService`, `AuthUser` (không token). PR #16: AGP 9.1.1 / Kotlin 2.3.21 / Gradle 9.3.1
-  (giai đoạn A, giữ `builtInKotlin=false`, `newDsl=false`).
-- PR #18: `LoginRequest`/`RefreshRequest` không gửi `expiresInMins: null` (`@JsonKey(includeIfNull: false)`).
-  Trước đó refresh luôn trả 500 → refresh token chưa từng chạy trên bản thật.
-- PR #19: refresh lỗi server (có response) 3 lần liên tiếp → kết thúc phiên; sau mỗi lần lỗi cooldown 10 s, 401 trong
-  cooldown nhận lỗi refresh (500) chứ không phải 401 (ErrorInterceptor coi 401 là hết phiên). Mất mạng không tính.
-- Emulator, token 1 phút: đang dùng app (401 → refresh 200 → retry 200, refresh token xoay vòng), cold start → Home,
-  không tick "Ghi nhớ" → hết phiên; 3 lần 500 → hết phiên; "Thử lại" trong cooldown không gọi refresh. Test: 148 → 159.
-- PR #21–#24: test cho quote (widget + cubit), router (`authRedirect` tách ra, test theo bảng), `kits/rust_crypto`
-  (fake `RustLibApi`), `kits/pdf`. PR #25: cột Test trong `docs/CATALOG.md`. Test: 159 → 213, CI xanh cả 5.
-- PR #26: cold start gặp `ServerFailure` 5xx / `ConnectionFailure` → `AuthCheckFailed`, splash báo lỗi + "Thử lại",
-  không về Login (token vẫn giữ). Kiểm trên Pixel 7a (adb wifi). Test: 213 → 224.
-- Kiểm trên Pixel 7a: timeout, cold start mất mạng, lần 3 → hết phiên. Lần 3 lộ race (bus `AuthSessionExpired` bị
-  `checkAuthStatus` ghi đè `AuthInitial`) → sửa bằng stale result guard, push thẳng main (không PR). Test: 224 → 225.
-- `GlobalErrorListener`: snackbar dùng `toShortMessage()`, dialog dùng `toDisplayMessage()` thay `failure.message`
-  (trước hiện "Connection Timeout", "Internal Server Error"). Test: 225 → 227.
-- Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
+- Trước đó: `core/network`/`core/auth` (#4–#9), storage/crypto/`AuthUser` (#11/#12/#14), AGP 9 giai đoạn A (#16),
+  refresh token thật (#18/#19), test quote/router/kits (#21–#25), cold start lỗi server/mạng → splash "Thử lại" (#26),
+  stale result guard ở `checkAuthStatus`, message Error Bus tiếng Việt.
+- Error Bus (review 2026-12-06 → 4 PR, đều merge, CI xanh):
+  - #27: `ErrorCubit` `@singleton` (trước `@lazySingleton` → lỗi lúc cold start có thể không ai nghe); key dedup
+    `(type, kind|statusCode)`; `ErrorEventService.emit` trả `bool` + log khi bus không có listener;
+    listener `dismiss()` trước mọi `return`; bỏ nhánh `fatal AuthFailure → /login` không chạy tới.
+  - #28: `severityFor` ở `core/error/error_policy.dart` (test bảng = quy ước), `@localErrors` (401 vẫn lên bus),
+    `getRandomQuote` gắn `@localErrors` → hết báo 2 lần.
+  - #29: `GlobalErrorListener` StatefulWidget, cờ `_dialogOpen` (một dialog tại một thời điểm), snackbar không cần
+    Navigator, dialog thử lại một lần sau frame khi `navContext` null.
+  - #30: lịch sử 50 quyết định (`ErrorRecord`, `ValueListenable`) + mục "Lịch sử" ở trang debug,
+    `core/error/README.md` (giới hạn pub/sub → cách hạn chế), CATALOG, dòng `error/` trong `CLAUDE.md`.
+  - Test 227 → 252. Đã xoá branch + worktree của 4 PR; còn `fix/network-recovery-paths` (user dặn giữ).
 
 ## Đang dở
-- `CLAUDE.md` có 2 dòng chưa commit (lệnh `git grep` liệt kê endpoint). User nói "để sau" — đừng commit khi chưa hỏi.
+- Error Bus chưa kiểm trên Pixel (xem GOAL). Kịch bản: timeout quote (`receiveTimeout` tạm 3 s +
+  `/quotes/random?delay=5000`) → chỉ thẻ, không snackbar; trang Hồ sơ timeout → vẫn snackbar; cold start mất mạng
+  (Private DNS `dns.invalid`) → DevTools Logging lọc `ErrorBus` không thấy "Bỏ event vì chưa có listener".
+- `CLAUDE.md` còn 2 dòng chưa commit (lệnh `git grep` liệt kê endpoint). User nói "để sau" — đừng commit khi chưa hỏi.
   Commit sửa `CLAUDE.md` thì chỉ stage đoạn cần sửa (`git hash-object -w` + `git update-index --cacheinfo`).
-- `devtools_options.yaml` untracked (DevTools tự tạo khi mở). Chưa commit, chưa xoá; hỏi user.
+- `devtools_options.yaml` và `.agent_chien/plans/` untracked. Chưa commit, chưa xoá; hỏi user.
 
-## Bước tiếp (việc còn mở trong GOAL.md)
-- AGP 9 giai đoạn B: chờ 5 plugin bỏ KGP và cargokit bỏ `libraryVariants`; trước AGP 10. Play Integrity qua Play Console.
+## Bước tiếp
+- Kiểm Error Bus trên Pixel. AGP 9 giai đoạn B (chờ 5 plugin bỏ KGP, cargokit bỏ `libraryVariants`; trước AGP 10).
+  Play Integrity qua Play Console.
 
-## Đã thử mà không được
-- Play Integrity bằng APK sideload (`adb install`): App Check trả 403. Phải cài qua kênh Play. (từ commit ff1da98)
-- Refresh trả 500 thật: sửa tạm `@POST('/http/500')` ở `auth_refresh_client.dart` + `build_runner` (DummyJSON
-  `/http/<code>` trả đúng status), xong `git checkout` cả `.dart` và `.g.dart`. curl trong Bash lỗi 43 → dùng PowerShell.
-- Kiểm refresh: sửa tạm `expiresInMins: 1` ở `AuthRepositoryImpl.login` (không commit), tick "Ghi nhớ", đợi 90 s.
-  Thao tác emulator bằng `adb shell input tap`, nhưng chờ đọc ảnh chụp chậm hơn cooldown 10 s → gộp tap + chờ vào 1 lệnh.
-- DevTools (built-in browser): cửa sổ nhỏ thì cột Address bị cắt → `resize_window` 1600x900+. Reload trang làm mất
-  lịch sử Network (Logging thì còn); có lúc bảng Network không nhận click/scroll → dùng filter ở tab Logging.
-- `flutter run` lần đầu: bản cài cũ khác chữ ký (release) → Flutter tự gỡ rồi cài lại, mất dữ liệu đăng nhập.
-- `dev.log`/`AppLogger` không hiện ở stdout của `flutter run` → DevTools Logging, hoặc test với sink giả.
+## Đã thử mà không được (bài học dài hạn ở `lessons.md`)
+- Play Integrity bằng APK sideload: App Check 403 → cài qua kênh Play.
+- Refresh trả 500 thật: sửa tạm `@POST('/http/500')` ở `auth_refresh_client.dart` + `build_runner`, xong `git checkout`
+  cả `.dart` và `.g.dart`. Sửa tạm y hệt lần 2 thì build_runner tưởng output còn mới → đổi nhẹ input hoặc grep `.g.dart`.
+- Kiểm refresh: tạm `expiresInMins: 1` ở `AuthRepositoryImpl.login`, tick "Ghi nhớ", đợi 90 s; gộp tap + chờ vào 1 lệnh adb.
+- Giả lập mất mạng: Private DNS `dns.invalid` (không tắt wifi khi adb qua wifi), xong `settings delete`; lỗi hiện sau
+  ~10–40 s. Timeout: DummyJSON `?delay=` tối đa 5000 ms → hạ tạm `receiveTimeout`.
+- `dev.log`/`AppLogger` không hiện ở stdout `flutter run` → DevTools Logging. DevTools cần cửa sổ ≥ 1600x900.
 - `gh pr merge --delete-branch` / `git checkout main` lỗi khi `CLAUDE.md` đang sửa → `git stash push CLAUDE.md` trước, `stash pop` sau.
-- `dart format` cả thư mục kéo theo file không liên quan → chỉ format file vừa sửa.
-- `flutter analyze | tail` vẫn trả 0 nên không chặn được lệnh sau → chạy analyze riêng, đọc "No issues found!".
-- Emulator kẹt `offline` khi nạp snapshot → `-no-snapshot-load`; spam `dsound` → `-no-audio`.
-- Giả lập mất mạng: `adb emu network delay/speed` không có tác dụng → Private DNS `dns.invalid`, xong `settings delete`.
-  adb qua wifi: không tắt wifi (mất adb), Private DNS sai vẫn giữ wifi. DNS treo nên lỗi hiện sau ~10–40 s.
-- Giả lập timeout: DummyJSON `?delay=` tối đa 5000 ms (lớn hơn → 400), Dio timeout 30 s → hạ tạm `receiveTimeout`.
-- Nâng Gradle/AGP: xem `rust/README.md` mục "Cargokit và Gradle 9" (Project.exec, kotlinOptions, compileSdk AAR).
-- `git checkout` file `.g.dart` sau khi build_runner sinh bản sửa tạm, rồi sửa tạm lại y hệt → build_runner tưởng
-  output còn mới, không sinh lại (app vẫn gọi endpoint cũ). Đổi nhẹ input (vd comment) hoặc `grep` `.g.dart` trước khi chạy.
-- Widget test với stream (Error Bus): tạo service/cubit trong `setUp` → subscription ngoài zone FakeAsync,
-  `tester.pump()` không giao event, test fail kể cả khi code đúng. Tạo trong thân `testWidgets` + `addTearDown`.
-- Widget test có spinner: `pumpAndSettle` timeout → lặp `pump(100ms)`.
+- `flutter analyze | tail` vẫn trả 0 → chạy riêng, đọc "No issues found!". `dart format` chỉ file vừa sửa.
+- Widget test stream: tạo service/cubit trong thân `testWidgets` + `addTearDown`; spinner → lặp `pump(100ms)`.
