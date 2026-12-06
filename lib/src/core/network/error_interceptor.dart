@@ -6,9 +6,18 @@ import 'package:dio/dio.dart';
 
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
-import 'package:reqres_in/src/core/error/error_severity.dart';
+import 'package:reqres_in/src/core/error/error_policy.dart';
 import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/network/network.dart';
+import 'package:retrofit/retrofit.dart' show Extra;
+
+/// Key trong `RequestOptions.extra`: `false` = lỗi của request này không lên
+/// Error Bus (xem [localErrors]).
+const errorBusExtraKey = 'error_bus';
+
+/// Endpoint mà màn hình đã có UI lỗi riêng: lỗi không lên Error Bus, tránh
+/// báo 2 lần. [AuthFailure] vẫn lên bus vì hết phiên phải về Login.
+const localErrors = Extra({errorBusExtraKey: false});
 
 class ErrorInterceptor extends Interceptor {
   // Config keys
@@ -90,7 +99,7 @@ class ErrorInterceptor extends Interceptor {
     // Auto-emit cross-cutting errors lên Error Bus. Lần thử bên trong vòng
     // retry thì không: RetryInterceptor chỉ cho lỗi cuối cùng đi ra.
     if (err.requestOptions.extra[retryAttemptExtraKey] != true) {
-      _maybeEmitToErrorBus(failure);
+      _maybeEmitToErrorBus(failure, err.requestOptions);
     }
 
     // Reject với error mới là Failure
@@ -182,25 +191,18 @@ class ErrorInterceptor extends Interceptor {
     );
   }
 
-  /// Auto-emit cross-cutting errors lên Error Bus.
+  /// Auto-emit cross-cutting errors lên Error Bus theo [severityFor].
   ///
-  /// Mapping:
-  /// - [ConnectionFailure] → warning (snackbar)
-  /// - [AuthFailure] → fatal (LoginCubit listen → GoRouter redirect)
-  /// - [ServerFailure] 500/503 → critical (dialog)
-  /// - Các loại khác → không emit (cubit/repo tự handle)
-  void _maybeEmitToErrorBus(Failure failure) {
+  /// Request gắn [localErrors] không emit, trừ [AuthFailure]: hết phiên phải
+  /// về Login dù màn hình có UI lỗi riêng.
+  void _maybeEmitToErrorBus(Failure failure, RequestOptions options) {
     final errorEventService = _errorEventService;
     if (errorEventService == null) return;
 
-    final ErrorSeverity? severity = switch (failure) {
-      ConnectionFailure() => ErrorSeverity.warning,
-      AuthFailure() => ErrorSeverity.fatal,
-      CertificateFailure() => ErrorSeverity.critical,
-      ServerFailure(statusCode: 500 || 503) => ErrorSeverity.critical,
-      _ => null,
-    };
+    final optedOut = options.extra[errorBusExtraKey] == false;
+    if (optedOut && failure is! AuthFailure) return;
 
+    final severity = severityFor(failure);
     if (severity != null) {
       errorEventService.emit(
         ErrorEvent(

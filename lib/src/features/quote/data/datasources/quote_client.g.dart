@@ -21,7 +21,10 @@ class _QuoteClient implements QuoteClient {
 
   @override
   Future<QuoteModel> getRandomQuote() async {
-    final _extra = <String, dynamic>{'auth_type': AuthType.none};
+    final _extra = <String, dynamic>{
+      'auth_type': AuthType.none,
+      'error_bus': false,
+    };
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
