@@ -23,11 +23,7 @@ void main() {
     ErrorSeverity severity = ErrorSeverity.critical,
     String? source,
   }) {
-    return ErrorEvent(
-      failure: failure,
-      severity: severity,
-      source: source,
-    );
+    return ErrorEvent(failure: failure, severity: severity, source: source);
   }
 
   group('ErrorCubit', () {
@@ -65,16 +61,60 @@ void main() {
         dedupWindow: const Duration(seconds: 3),
       ),
       act: (cubit) {
-        // Cả 2 đều là ServerFailure
-        eventService.emit(createEvent(
-          failure: const ServerFailure('Error 1', statusCode: 500),
-        ));
-        eventService.emit(createEvent(
-          failure: const ServerFailure('Error 2', statusCode: 503),
-        ));
+        // Cả 2 đều là ServerFailure 500
+        eventService.emit(
+          createEvent(failure: const ServerFailure('Error 1', statusCode: 500)),
+        );
+        eventService.emit(
+          createEvent(failure: const ServerFailure('Error 2', statusCode: 500)),
+        );
       },
       expect: () => [isA<ErrorReceived>()],
       // Chỉ 1 ErrorReceived, cái thứ 2 bị dedup
+    );
+
+    blocTest<ErrorCubit, ErrorState>(
+      'dedup: 500 và 503 trong 3s → emit cả 2',
+      build: () => ErrorCubit.withConfig(
+        eventService,
+        dedupWindow: const Duration(seconds: 3),
+      ),
+      act: (cubit) {
+        eventService.emit(
+          createEvent(
+            failure: const ServerFailure('Internal', statusCode: 500),
+          ),
+        );
+        eventService.emit(
+          createEvent(
+            failure: const ServerFailure('Maintenance', statusCode: 503),
+          ),
+        );
+      },
+      expect: () => [isA<ErrorReceived>(), isA<ErrorReceived>()],
+    );
+
+    blocTest<ErrorCubit, ErrorState>(
+      'dedup: timeout và mất mạng trong 3s → emit cả 2',
+      build: () => ErrorCubit.withConfig(
+        eventService,
+        dedupWindow: const Duration(seconds: 3),
+      ),
+      act: (cubit) {
+        eventService.emit(
+          createEvent(
+            failure: ConnectionFailure.timeout,
+            severity: ErrorSeverity.warning,
+          ),
+        );
+        eventService.emit(
+          createEvent(
+            failure: ConnectionFailure.noInternet,
+            severity: ErrorSeverity.warning,
+          ),
+        );
+      },
+      expect: () => [isA<ErrorReceived>(), isA<ErrorReceived>()],
     );
 
     blocTest<ErrorCubit, ErrorState>(
@@ -84,13 +124,17 @@ void main() {
         dedupWindow: const Duration(seconds: 3),
       ),
       act: (cubit) {
-        eventService.emit(createEvent(
-          failure: const ServerFailure('Server Error', statusCode: 500),
-        ));
-        eventService.emit(createEvent(
-          failure: const ConnectionFailure('No Internet'),
-          severity: ErrorSeverity.warning,
-        ));
+        eventService.emit(
+          createEvent(
+            failure: const ServerFailure('Server Error', statusCode: 500),
+          ),
+        );
+        eventService.emit(
+          createEvent(
+            failure: const ConnectionFailure('No Internet'),
+            severity: ErrorSeverity.warning,
+          ),
+        );
       },
       expect: () => [isA<ErrorReceived>(), isA<ErrorReceived>()],
     );
@@ -103,14 +147,14 @@ void main() {
         dedupWindow: Duration.zero,
       ),
       act: (cubit) async {
-        eventService.emit(createEvent(
-          failure: const ServerFailure('Error 1', statusCode: 500),
-        ));
+        eventService.emit(
+          createEvent(failure: const ServerFailure('Error 1', statusCode: 500)),
+        );
         // Đợi 1ms để vượt qua dedupWindow = 0
         await Future<void>.delayed(const Duration(milliseconds: 1));
-        eventService.emit(createEvent(
-          failure: const ServerFailure('Error 2', statusCode: 500),
-        ));
+        eventService.emit(
+          createEvent(failure: const ServerFailure('Error 2', statusCode: 500)),
+        );
       },
       expect: () => [isA<ErrorReceived>(), isA<ErrorReceived>()],
     );
@@ -119,11 +163,13 @@ void main() {
       'ErrorReceived chứa đúng event data',
       build: () => ErrorCubit(eventService),
       act: (cubit) {
-        eventService.emit(createEvent(
-          failure: const AuthFailure('Session expired', statusCode: 401),
-          severity: ErrorSeverity.fatal,
-          source: 'TokenInterceptor',
-        ));
+        eventService.emit(
+          createEvent(
+            failure: const AuthFailure('Session expired', statusCode: 401),
+            severity: ErrorSeverity.fatal,
+            source: 'TokenInterceptor',
+          ),
+        );
       },
       verify: (cubit) {
         final state = cubit.state;

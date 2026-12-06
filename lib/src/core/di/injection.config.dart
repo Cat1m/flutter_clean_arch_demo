@@ -106,7 +106,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i967.ThemeCubit>(
       () => _i967.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
-    gh.lazySingleton<_i538.ErrorCubit>(
+    gh.singleton<_i538.ErrorCubit>(
       () => _i538.ErrorCubit(gh<_i860.ErrorEventService>()),
     );
     gh.lazySingleton<_i666.SecureStorageService>(
