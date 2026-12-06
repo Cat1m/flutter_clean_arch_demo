@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/error/error_state.dart';
+import 'package:reqres_in/src/core/logging/app_logger.dart';
 import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
@@ -20,8 +21,8 @@ import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
 ///
 /// Vì widget này nằm **trên** Navigator trong widget tree
 /// (MaterialApp.builder), nên dùng [rootNavigatorKey] để lấy
-/// context bên dưới Navigator cho showDialog/GoRouter.
-class GlobalErrorListener extends StatelessWidget {
+/// context bên dưới Navigator cho showDialog.
+class GlobalErrorListener extends StatefulWidget {
   final ErrorCubit errorCubit;
   final Widget child;
 
@@ -32,21 +33,25 @@ class GlobalErrorListener extends StatelessWidget {
   });
 
   @override
+  State<GlobalErrorListener> createState() => _GlobalErrorListenerState();
+}
+
+class _GlobalErrorListenerState extends State<GlobalErrorListener> {
+  /// Chỉ một dialog lỗi tại một thời điểm: dialog đang mở thì event
+  /// critical/fatal mới bị bỏ (có log), không chồng dialog.
+  bool _dialogOpen = false;
+
+  @override
   Widget build(BuildContext context) {
     return BlocListener<ErrorCubit, ErrorState>(
-      bloc: errorCubit,
+      bloc: widget.errorCubit,
       listener: (context, state) {
         if (state is! ErrorReceived) return;
 
         // Reset state ngay, trước mọi nhánh return bên dưới — không để
         // state kẹt ở ErrorReceived.
         final event = state.event;
-        errorCubit.dismiss();
-
-        // Lấy context từ Navigator (bên dưới MaterialApp)
-        // thay vì context của BlocListener (bên trên Navigator).
-        final navContext = rootNavigatorKey.currentContext;
-        if (navContext == null) return;
+        widget.errorCubit.dismiss();
 
         final failure = event.failure;
 
@@ -63,15 +68,15 @@ class GlobalErrorListener extends StatelessWidget {
             _showSnackbar(context, failure, event.severity);
           case ErrorSeverity.critical:
           case ErrorSeverity.fatal:
-            _showDialog(navContext, failure);
+            _showDialogWhenReady(failure);
         }
       },
-      child: child,
+      child: widget.child,
     );
   }
 
   /// Snackbar dùng [ScaffoldMessenger] — context của MaterialApp.builder
-  /// là OK vì ScaffoldMessenger nằm ở tầng MaterialApp.
+  /// là OK vì ScaffoldMessenger nằm ở tầng MaterialApp, không cần Navigator.
   void _showSnackbar(
     BuildContext context,
     Failure failure,
@@ -99,8 +104,36 @@ class GlobalErrorListener extends StatelessWidget {
       );
   }
 
-  /// Dialog cần [navContext] — context bên dưới Navigator.
-  void _showDialog(BuildContext navContext, Failure failure) {
+  /// Dialog cần context bên dưới Navigator. Navigator chưa gắn vào cây
+  /// (event tới trước frame đầu) → thử lại một lần sau frame kế, vẫn chưa có
+  /// thì bỏ và log, không lặp vô hạn.
+  void _showDialogWhenReady(Failure failure, {bool retried = false}) {
+    final navContext = rootNavigatorKey.currentContext;
+    if (navContext == null) {
+      if (retried) {
+        AppLogger.debug(
+          'Bỏ dialog vì chưa có Navigator: ${failure.runtimeType}',
+          tag: 'ErrorBus',
+        );
+        return;
+      }
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) _showDialogWhenReady(failure, retried: true);
+        })
+        ..ensureVisualUpdate();
+      return;
+    }
+
+    if (_dialogOpen) {
+      AppLogger.debug(
+        'Bỏ dialog vì đang có dialog lỗi mở: ${failure.runtimeType}',
+        tag: 'ErrorBus',
+      );
+      return;
+    }
+
+    _dialogOpen = true;
     unawaited(
       showDialog<void>(
         context: navContext,
@@ -117,7 +150,7 @@ class GlobalErrorListener extends StatelessWidget {
             ],
           );
         },
-      ),
+      ).whenComplete(() => _dialogOpen = false),
     );
   }
 }
