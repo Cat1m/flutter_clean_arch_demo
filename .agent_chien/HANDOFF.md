@@ -1,6 +1,6 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-06 · branch: main · commit: 0e57c5c (HANDOFF sau PR #26)
+Ngày: 2026-12-06 · branch: main · commit: c192bc7 (fix hết phiên lúc cold start)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
 - PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit). PR #11/#12/#14: storage hết phụ thuộc auth,
@@ -18,6 +18,8 @@ Ngày: 2026-12-06 · branch: main · commit: 0e57c5c (HANDOFF sau PR #26)
   không về Login (token vẫn giữ). Kiểm trên Pixel 7a (adb wifi). Test: 213 → 224.
 - Kiểm trên Pixel 7a: timeout, cold start mất mạng, lần 3 → hết phiên. Lần 3 lộ race (bus `AuthSessionExpired` bị
   `checkAuthStatus` ghi đè `AuthInitial`) → sửa bằng stale result guard, push thẳng main (không PR). Test: 224 → 225.
+- `GlobalErrorListener`: snackbar dùng `toShortMessage()`, dialog dùng `toDisplayMessage()` thay `failure.message`
+  (trước hiện "Connection Timeout", "Internal Server Error"). Test: 225 → 227.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
 
 ## Đang dở
@@ -26,7 +28,6 @@ Ngày: 2026-12-06 · branch: main · commit: 0e57c5c (HANDOFF sau PR #26)
 - `devtools_options.yaml` untracked (DevTools tự tạo khi mở). Chưa commit, chưa xoá; hỏi user.
 
 ## Bước tiếp (việc còn mở trong GOAL.md)
-- Snackbar timeout hiện "Connection Timeout" thô (tiếng Anh), khác câu tiếng Việt ở thẻ lỗi. Chưa xem chỗ nào lấy message.
 - AGP 9 giai đoạn B: chờ 5 plugin bỏ KGP và cargokit bỏ `libraryVariants`; trước AGP 10. Play Integrity qua Play Console.
 
 ## Đã thử mà không được
@@ -49,4 +50,6 @@ Ngày: 2026-12-06 · branch: main · commit: 0e57c5c (HANDOFF sau PR #26)
 - Nâng Gradle/AGP: xem `rust/README.md` mục "Cargokit và Gradle 9" (Project.exec, kotlinOptions, compileSdk AAR).
 - `git checkout` file `.g.dart` sau khi build_runner sinh bản sửa tạm, rồi sửa tạm lại y hệt → build_runner tưởng
   output còn mới, không sinh lại (app vẫn gọi endpoint cũ). Đổi nhẹ input (vd comment) hoặc `grep` `.g.dart` trước khi chạy.
+- Widget test với stream (Error Bus): tạo service/cubit trong `setUp` → subscription ngoài zone FakeAsync,
+  `tester.pump()` không giao event, test fail kể cả khi code đúng. Tạo trong thân `testWidgets` + `addTearDown`.
 - Widget test có spinner: `pumpAndSettle` timeout → lặp `pump(100ms)`.
