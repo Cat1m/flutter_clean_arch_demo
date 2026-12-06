@@ -52,10 +52,14 @@ class LoginCubit extends Cubit<AuthState> {
 
   /// Kiểm tra phiên lúc mở app. Lỗi tạm thời (server, mạng) không đưa về Login
   /// vì repository vẫn giữ token: emit [AuthCheckFailed] để splash cho thử lại.
+  /// Bỏ kết quả nếu state đã đổi trong lúc chờ (vd Error Bus báo hết phiên).
   Future<void> checkAuthStatus() async {
     emit(AuthLoading());
 
     final result = await _repository.checkAuthStatus();
+
+    // Kết quả đã cũ: không ghi đè AuthSessionExpired bằng AuthInitial.
+    if (state is! AuthLoading) return;
 
     result.fold(
       (failure) => emit(switch (failure) {

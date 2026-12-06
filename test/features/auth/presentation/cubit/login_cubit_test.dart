@@ -140,6 +140,31 @@ void main() {
       expect: () => [isA<AuthLoading>(), isA<AuthInitial>()],
     );
 
+    // Refresh lỗi lần 3 lúc cold start: TokenInterceptor báo hết phiên lên
+    // Error Bus, rồi 401 gốc mới về repository. Kết quả đến sau không được
+    // ghi đè AuthSessionExpired (nếu không, router về /login thay vì
+    // /session-expired).
+    blocTest<LoginCubit, AuthState>(
+      'hết phiên trong lúc kiểm tra → giữ AuthSessionExpired, không về Login',
+      build: () {
+        when(() => repository.checkAuthStatus()).thenAnswer((_) async {
+          errorEventService.emit(
+            ErrorEvent(
+              failure: network.AuthFailure.tokenExpired,
+              severity: ErrorSeverity.fatal,
+              source: 'TokenInterceptor',
+            ),
+          );
+          // Bus là broadcast stream: listener nhận event ở microtask sau.
+          await Future<void>.delayed(Duration.zero);
+          return const Left(network.AuthFailure.tokenExpired);
+        });
+        return LoginCubit(repository, errorEventService);
+      },
+      act: (cubit) => cubit.checkAuthStatus(),
+      expect: () => [isA<AuthLoading>(), const AuthSessionExpired()],
+    );
+
     blocTest<LoginCubit, AuthState>(
       'lỗi lạ (repository đã xoá token) → AuthInitial (về Login)',
       build: () => buildWith(const Left(network.UnknownFailure('boom'))),
