@@ -1,6 +1,8 @@
 // lib/src/features/auth/presentation/pages/splash_page.dart
 // (File cũ là auth_wrapper_page.dart)
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reqres_in/src/core/ui/ui.dart';
@@ -25,6 +27,20 @@ class SplashPage extends StatelessWidget {
         // 2. NẾU THÀNH CÔNG: render màn hình chính do router truyền vào
         if (state is AuthSuccess) {
           return authenticatedBuilder(state.user);
+        }
+
+        // Không kiểm tra được phiên (server 5xx, mất mạng): token vẫn còn,
+        // nên báo lỗi và cho thử lại thay vì đẩy về Login.
+        if (state is AuthCheckFailed) {
+          return Scaffold(
+            body: SafeArea(
+              child: AppErrorView(
+                failure: state.failure,
+                onRetry: () =>
+                    unawaited(context.read<LoginCubit>().checkAuthStatus()),
+              ),
+            ),
+          );
         }
 
         // 3. MẶC ĐỊNH: HIỂN THỊ UI SPLASH SCREEN MỚI

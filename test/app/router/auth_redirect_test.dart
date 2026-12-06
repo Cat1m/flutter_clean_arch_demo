@@ -24,6 +24,9 @@ void main() {
     'loading': auth.AuthLoading(),
     'logged in': const auth.AuthSuccess(user),
     'session expired': const auth.AuthSessionExpired(),
+    'check failed': const auth.AuthCheckFailed(
+      ServerFailure('Server Error', statusCode: 500),
+    ),
   };
 
   // state → (trang → trang đích).
@@ -54,6 +57,13 @@ void main() {
       '/login': '/',
       '/session-expired': '/',
       '/profile': null,
+    },
+    // Kiểm tra phiên lỗi tạm thời: giữ ở splash (/) để thử lại, không về Login.
+    'check failed': {
+      '/': null,
+      '/login': '/',
+      '/session-expired': '/',
+      '/profile': '/',
     },
     // Đang xử lý: không điều hướng, tránh nháy trang.
     'loading': {

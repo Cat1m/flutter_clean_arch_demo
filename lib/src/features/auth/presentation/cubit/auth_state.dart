@@ -29,3 +29,12 @@ class AuthFailure extends AuthState {
 class AuthSessionExpired extends AuthState {
   const AuthSessionExpired();
 }
+
+/// Không kiểm tra được phiên lúc mở app vì lỗi tạm thời (server 5xx, mất mạng).
+/// Token vẫn giữ nên không đưa về Login: ở lại splash, cho người dùng thử lại.
+class AuthCheckFailed extends AuthState {
+  final Failure failure;
+  const AuthCheckFailed(this.failure);
+  @override
+  List<Object?> get props => [failure];
+}
