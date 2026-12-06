@@ -1,6 +1,6 @@
 <!-- Ghi đè mỗi lần dừng, khoảng 40 dòng, không phải nhật ký. Đối chiếu git log trước khi tin file này. -->
 
-Ngày: 2026-12-06 · branch: main · commit: db105fa (merge PR #25)
+Ngày: 2026-12-06 · branch: main · commit: 007e1e7 (merge PR #26)
 
 ## Đã xong (chi tiết: `gh pr view <số>`)
 - PR #4–#9: review + sửa `core/network`/`core/auth` (10 lỗi + 6 nit). PR #11/#12/#14: storage hết phụ thuộc auth,
@@ -14,6 +14,8 @@ Ngày: 2026-12-06 · branch: main · commit: db105fa (merge PR #25)
   không tick "Ghi nhớ" → hết phiên; 3 lần 500 → hết phiên; "Thử lại" trong cooldown không gọi refresh. Test: 148 → 159.
 - PR #21–#24: test cho quote (widget + cubit), router (`authRedirect` tách ra, test theo bảng), `kits/rust_crypto`
   (fake `RustLibApi`), `kits/pdf`. PR #25: cột Test trong `docs/CATALOG.md`. Test: 159 → 213, CI xanh cả 5.
+- PR #26: cold start gặp `ServerFailure` 5xx / `ConnectionFailure` → `AuthCheckFailed`, splash báo lỗi + "Thử lại",
+  không về Login (token vẫn giữ). Kiểm trên Pixel 7a (adb wifi). Test: 213 → 224.
 - Branch `fix/network-recovery-paths` (PR #4) giữ lại để học, user dặn không xoá; các branch khác đã xoá.
 
 ## Đang dở
@@ -22,12 +24,13 @@ Ngày: 2026-12-06 · branch: main · commit: db105fa (merge PR #25)
 - `devtools_options.yaml` untracked (DevTools tự tạo khi mở). Chưa commit, chưa xoá; hỏi user.
 
 ## Bước tiếp (việc còn mở trong GOAL.md)
-- Cold start khi refresh 500 → app về Login thay vì báo lỗi (xem `checkAuthStatus`).
-- Verify timeout trên thiết bị (phần refresh đã xong).
+- Verify timeout trên thiết bị (phần refresh đã xong). Chưa kiểm trên máy: cold start khi mất mạng, "Thử lại" lần 3 → hết phiên.
 - AGP 9 giai đoạn B: chờ 5 plugin bỏ KGP và cargokit bỏ `libraryVariants`; trước AGP 10. Play Integrity qua Play Console.
 
 ## Đã thử mà không được
 - Play Integrity bằng APK sideload (`adb install`): App Check trả 403. Phải cài qua kênh Play. (từ commit ff1da98)
+- Refresh trả 500 thật: sửa tạm `@POST('/http/500')` ở `auth_refresh_client.dart` + `build_runner` (DummyJSON
+  `/http/<code>` trả đúng status), xong `git checkout` cả `.dart` và `.g.dart`. curl trong Bash lỗi 43 → dùng PowerShell.
 - Kiểm refresh: sửa tạm `expiresInMins: 1` ở `AuthRepositoryImpl.login` (không commit), tick "Ghi nhớ", đợi 90 s.
   Thao tác emulator bằng `adb shell input tap`, nhưng chờ đọc ảnh chụp chậm hơn cooldown 10 s → gộp tap + chờ vào 1 lệnh.
 - DevTools (built-in browser): cửa sổ nhỏ thì cột Address bị cắt → `resize_window` 1600x900+. Reload trang làm mất
