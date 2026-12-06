@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
+import 'package:reqres_in/src/core/error/error_record.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/error/error_state.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
@@ -178,6 +179,46 @@ void main() {
         expect(received.event.failure, isA<AuthFailure>());
         expect(received.event.severity, ErrorSeverity.fatal);
         expect(received.event.source, 'TokenInterceptor');
+      },
+    );
+  });
+
+  group('ErrorCubit history', () {
+    blocTest<ErrorCubit, ErrorState>(
+      'history giữ tối đa 50 bản ghi, bỏ bản cũ nhất',
+      build: () => ErrorCubit.withConfig(
+        eventService,
+        // Window 0 → không dedup, mọi event đều vào history là shown
+        dedupWindow: Duration.zero,
+      ),
+      act: (cubit) async {
+        for (var i = 0; i < 51; i++) {
+          eventService.emit(createEvent(source: 'e$i'));
+        }
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        final history = cubit.history.value;
+        expect(history, hasLength(ErrorCubit.historyLimit));
+        expect(history.first.event.source, 'e1'); // e0 bị đẩy ra
+        expect(history.last.event.source, 'e50');
+      },
+    );
+
+    blocTest<ErrorCubit, ErrorState>(
+      'event bị dedup vẫn vào history với outcome deduped',
+      build: () => ErrorCubit.withConfig(
+        eventService,
+        dedupWindow: const Duration(seconds: 3),
+      ),
+      act: (cubit) async {
+        eventService.emit(createEvent(source: 'lần 1'));
+        eventService.emit(createEvent(source: 'lần 2'));
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        final outcomes = cubit.history.value.map((r) => r.outcome).toList();
+        expect(outcomes, [ErrorOutcome.shown, ErrorOutcome.deduped]);
       },
     );
   });

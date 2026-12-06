@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:reqres_in/src/core/di/injection.dart';
+import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
+import 'package:reqres_in/src/core/error/error_record.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
 
@@ -10,7 +12,8 @@ import 'package:reqres_in/src/core/network/failures.dart';
 ///
 /// Chỉ nên truy cập trong debug mode (kDebugMode).
 /// Mỗi nút emit một loại error event khác nhau để verify
-/// GlobalErrorListener phản ứng đúng (snackbar/dialog/redirect).
+/// GlobalErrorListener phản ứng đúng (snackbar/dialog/redirect). Mục
+/// "Lịch sử" cho thấy ErrorCubit đã hiện hay bỏ (dedup) từng event.
 class DebugErrorBusPage extends StatelessWidget {
   const DebugErrorBusPage({super.key});
 
@@ -79,7 +82,8 @@ class DebugErrorBusPage extends StatelessWidget {
             [
               _TestButton(
                 label: 'Emit 5x ServerFailure 500',
-                subtitle: 'Expect: chỉ 1 dialog (dedup by runtimeType)',
+                subtitle:
+                    'Expect: chỉ 1 dialog (cùng key dedup ServerFailure 500)',
                 color: Colors.red.shade800,
                 onPressed: () {
                   for (var i = 0; i < 5; i++) {
@@ -117,6 +121,25 @@ class DebugErrorBusPage extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          _buildSection(
+            'Lịch sử',
+            '${ErrorCubit.historyLimit} event gần nhất (mới nhất trên cùng)',
+            [
+              ValueListenableBuilder<List<ErrorRecord>>(
+                valueListenable: getIt<ErrorCubit>().history,
+                builder: (context, records, _) {
+                  if (records.isEmpty) return const Text('Chưa có event nào');
+                  return Column(
+                    children: [
+                      for (final record in records.reversed)
+                        _HistoryTile(record: record),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -128,23 +151,19 @@ class DebugErrorBusPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(
-    String title,
-    String description,
-    List<Widget> buttons,
-  ) {
+  Widget _buildSection(String title, String description, List<Widget> buttons) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        )),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 4),
-        Text(description, style: const TextStyle(
-          fontSize: 13,
-          color: Colors.grey,
-        )),
+        Text(
+          description,
+          style: const TextStyle(fontSize: 13, color: Colors.grey),
+        ),
         const SizedBox(height: 12),
         ...buttons,
       ],
@@ -174,9 +193,7 @@ class _TestButton extends StatelessWidget {
           backgroundColor: color,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         onPressed: onPressed,
         child: SizedBox(
@@ -184,17 +201,46 @@ class _TestButton extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              )),
-              Text(subtitle, style: const TextStyle(
-                fontSize: 12,
-                color: Colors.white70,
-              )),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HistoryTile extends StatelessWidget {
+  final ErrorRecord record;
+
+  const _HistoryTile({required this.record});
+
+  @override
+  Widget build(BuildContext context) {
+    final event = record.event;
+    final shown = record.outcome == ErrorOutcome.shown;
+    final time = event.timestamp.toIso8601String().substring(11, 19);
+
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        shown ? Icons.visibility : Icons.filter_alt_off,
+        color: shown ? Colors.green : Colors.grey,
+      ),
+      title: Text('${event.failure.runtimeType} · ${event.severity.name}'),
+      subtitle: Text(
+        '$time · ${record.outcome.name} · ${event.source ?? 'không rõ'}',
       ),
     );
   }
