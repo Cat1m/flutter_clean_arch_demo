@@ -4,6 +4,7 @@ import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
+import 'package:reqres_in/src/core/error/error_state.dart';
 import 'package:reqres_in/src/core/error/global_error_listener.dart';
 import 'package:reqres_in/src/core/navigation/root_navigator_key.dart';
 import 'package:reqres_in/src/core/network/failures.dart';
@@ -55,6 +56,29 @@ void main() {
       expect(find.text(ConnectionFailure.timeout.message), findsNothing);
     },
   );
+
+  testWidgets('navContext null → state về ErrorIdle, không kẹt ErrorReceived', (
+    tester,
+  ) async {
+    eventService = ErrorEventService();
+    errorCubit = ErrorCubit(eventService);
+    addTearDown(() async {
+      await errorCubit.close();
+      eventService.dispose();
+    });
+    // Không gắn rootNavigatorKey → rootNavigatorKey.currentContext == null.
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            GlobalErrorListener(errorCubit: errorCubit, child: child!),
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+
+    await emit(tester, ConnectionFailure.timeout, ErrorSeverity.warning);
+
+    expect(errorCubit.state, const ErrorIdle());
+  });
 
   testWidgets(
     'server 500 (critical) → dialog tiếng Việt, không phải message thô',

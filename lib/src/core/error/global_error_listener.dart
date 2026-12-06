@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:reqres_in/src/core/error/error_cubit.dart';
 import 'package:reqres_in/src/core/error/error_severity.dart';
@@ -17,7 +16,7 @@ import 'package:reqres_in/src/core/ui/extensions/failure_extension.dart';
 /// Map [ErrorSeverity] → UI action:
 /// - info/warning → Snackbar
 /// - critical → Dialog
-/// - fatal → Redirect (AuthFailure → login, khác → error page)
+/// - fatal → AuthFailure do LoginCubit xử lý (redirect); fatal khác → Dialog
 ///
 /// Vì widget này nằm **trên** Navigator trong widget tree
 /// (MaterialApp.builder), nên dùng [rootNavigatorKey] để lấy
@@ -39,19 +38,22 @@ class GlobalErrorListener extends StatelessWidget {
       listener: (context, state) {
         if (state is! ErrorReceived) return;
 
+        // Reset state ngay, trước mọi nhánh return bên dưới — không để
+        // state kẹt ở ErrorReceived.
+        final event = state.event;
+        errorCubit.dismiss();
+
         // Lấy context từ Navigator (bên dưới MaterialApp)
         // thay vì context của BlocListener (bên trên Navigator).
         final navContext = rootNavigatorKey.currentContext;
         if (navContext == null) return;
 
-        final event = state.event;
         final failure = event.failure;
 
         // Fatal AuthFailure được LoginCubit xử lý
         // (listen ErrorEventService → emit AuthSessionExpired → GoRouter redirect).
         // GlobalErrorListener không cần handle lại.
         if (event.severity == ErrorSeverity.fatal && failure is AuthFailure) {
-          errorCubit.dismiss();
           return;
         }
 
@@ -60,13 +62,9 @@ class GlobalErrorListener extends StatelessWidget {
           case ErrorSeverity.warning:
             _showSnackbar(context, failure, event.severity);
           case ErrorSeverity.critical:
-            _showDialog(navContext, failure);
           case ErrorSeverity.fatal:
-            _handleFatal(navContext, failure);
+            _showDialog(navContext, failure);
         }
-
-        // Reset state sau khi đã xử lý
-        errorCubit.dismiss();
       },
       child: child,
     );
@@ -121,15 +119,5 @@ class GlobalErrorListener extends StatelessWidget {
         },
       ),
     );
-  }
-
-  void _handleFatal(BuildContext navContext, Failure failure) {
-    if (failure is AuthFailure) {
-      // Session expired → redirect login
-      GoRouter.of(navContext).go('/login');
-    } else {
-      // Các fatal khác → show dialog
-      _showDialog(navContext, failure);
-    }
   }
 }

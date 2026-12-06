@@ -69,6 +69,17 @@ void main() {
       await future;
     });
 
+    test('emit khi chưa có listener → trả false (event bị bỏ)', () {
+      expect(service.emit(createEvent()), isFalse);
+    });
+
+    test('emit khi có listener → trả true', () async {
+      final sub = service.errorStream.listen((_) {});
+      addTearDown(sub.cancel);
+
+      expect(service.emit(createEvent()), isTrue);
+    });
+
     test('dispose → stream đóng, emit không crash', () async {
       final future = expectLater(service.errorStream, emitsDone);
       service.dispose();

@@ -7,19 +7,20 @@ import 'package:injectable/injectable.dart';
 import 'package:reqres_in/src/core/error/error_event.dart';
 import 'package:reqres_in/src/core/error/error_event_service.dart';
 import 'package:reqres_in/src/core/error/error_state.dart';
+import 'package:reqres_in/src/core/network/failures.dart';
 
 /// Singleton cubit quản lý error state toàn app.
 ///
 /// Listen [ErrorEventService.errorStream], áp dụng dedup theo
-/// `failure.runtimeType` trong [dedupWindow], rồi emit [ErrorState].
-@lazySingleton
+/// [_dedupKey] trong [dedupWindow], rồi emit [ErrorState].
+@singleton
 class ErrorCubit extends Cubit<ErrorState> {
   final ErrorEventService _errorEventService;
   late final StreamSubscription<ErrorEvent> _subscription;
 
-  /// Map lưu timestamp emit gần nhất theo failure runtimeType.
+  /// Map lưu timestamp emit gần nhất theo key dedup ([_dedupKey]).
   /// Dùng cho dedup: cùng loại failure trong [dedupWindow] → bỏ qua.
-  final Map<Type, DateTime> _dedupMap = {};
+  final Map<(Type, Object?), DateTime> _dedupMap = {};
 
   /// Khoảng thời gian dedup. Mặc định 3 giây.
   final Duration dedupWindow;
@@ -41,18 +42,25 @@ class ErrorCubit extends Cubit<ErrorState> {
   }
 
   void _onErrorEvent(ErrorEvent event) {
-    final failureType = event.failure.runtimeType;
+    final key = _dedupKey(event.failure);
     final now = DateTime.now();
 
-    // Dedup: cùng runtimeType trong dedupWindow → bỏ qua
-    final lastEmit = _dedupMap[failureType];
+    // Dedup: cùng key trong dedupWindow → bỏ qua
+    final lastEmit = _dedupMap[key];
     if (lastEmit != null && now.difference(lastEmit) < dedupWindow) {
       return;
     }
 
-    _dedupMap[failureType] = now;
+    _dedupMap[key] = now;
     emit(ErrorReceived(event));
   }
+
+  /// Key dedup: loại failure + chi tiết phân biệt cách UI báo lỗi, để timeout
+  /// không nuốt "mất mạng" và 500 không nuốt 503. Record so sánh theo giá trị.
+  static (Type, Object?) _dedupKey(Failure failure) => switch (failure) {
+    ConnectionFailure(:final kind) => (ConnectionFailure, kind),
+    _ => (failure.runtimeType, failure.statusCode),
+  };
 
   /// UI gọi sau khi đã show error (snackbar/dialog) để reset state.
   void dismiss() => emit(const ErrorIdle());
